@@ -128,6 +128,12 @@
                 </div>
             @endif
 
+            @error('quota')
+                <div class="bg-warning-bg text-warning text-[12.5px] font-semibold px-3 py-[10px] rounded-btn mb-3">
+                    {{ $message }} <a href="{{ route('harga') }}" wire:navigate class="underline">Lihat plan →</a>
+                </div>
+            @enderror
+
             {{-- Actions --}}
             <div class="flex gap-[10px]">
                 <button type="button" wire:click="saveDraft" class="flex-1 border border-biru-utama text-biru-utama text-center py-3 rounded-btn text-[13.5px] font-bold">

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Billing\CheckoutController;
 use App\Http\Controllers\ShortLinkRedirectController;
 use App\Livewire\Calendar\CalendarBoard;
 use App\Livewire\Dashboard\Home;
@@ -16,6 +17,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('kalendar', CalendarBoard::class)->name('kalendar');
     Route::get('tetapan', SettingsPage::class)->name('tetapan');
     Route::get('harga', PricingPage::class)->name('harga');
+
+    Route::prefix('billing')->name('billing.')->group(function () {
+        Route::post('checkout/{plan}', [CheckoutController::class, 'store'])->name('checkout');
+        Route::get('success', [CheckoutController::class, 'success'])->name('success');
+        Route::get('failure', [CheckoutController::class, 'failure'])->name('failure');
+        Route::get('fake-checkout/{plan}', [CheckoutController::class, 'fakeCheckout'])->name('fake-checkout');
+        Route::post('fake-checkout/{plan}/confirm', [CheckoutController::class, 'fakeCheckoutConfirm'])->name('fake-checkout.confirm');
+    });
 });
 
 Route::get('/l/{code}', ShortLinkRedirectController::class)->name('short-link.redirect');

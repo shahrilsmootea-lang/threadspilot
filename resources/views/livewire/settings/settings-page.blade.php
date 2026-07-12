@@ -22,13 +22,21 @@
         {{-- Plan & Pembayaran --}}
         <div class="border border-border rounded-card-sm p-6">
             <div class="text-sm font-bold text-teks-gelap mb-[14px]">Plan &amp; Pembayaran</div>
-            <div class="flex items-center justify-between mb-3 gap-3">
-                <div>
-                    <div class="text-[15px] font-bold text-teks-gelap">Pro Plan — RM39/bulan</div>
-                    <div class="text-xs text-teks-sekunder mt-[2px]">Renew seterusnya: 30 Julai 2026</div>
+            @if ($subscription && $subscription->isActive())
+                <div class="flex items-center justify-between mb-3 gap-3">
+                    <div>
+                        <div class="text-[15px] font-bold text-teks-gelap">
+                            {{ $subscription->plan->name }} Plan — RM{{ number_format($subscription->plan->price_cents / 100, 0) }}/bulan
+                        </div>
+                        <div class="text-xs text-teks-sekunder mt-[2px]">
+                            Renew seterusnya: {{ $subscription->current_period_end?->translatedFormat('d F Y') }}
+                        </div>
+                    </div>
+                    <div class="bg-hijau-bg text-hijau text-[11.5px] font-bold px-[11px] py-[5px] rounded-full shrink-0">Aktif</div>
                 </div>
-                <div class="bg-hijau-bg text-hijau text-[11.5px] font-bold px-[11px] py-[5px] rounded-full shrink-0">Aktif</div>
-            </div>
+            @else
+                <div class="text-[13px] text-teks-sekunder mb-3">Anda belum melanggan sebarang plan.</div>
+            @endif
             <a href="{{ route('harga') }}" wire:navigate class="block border border-biru-utama text-biru-utama text-center py-[10px] rounded-[9px] text-[13px] font-bold">
                 Urus Pembayaran
             </a>

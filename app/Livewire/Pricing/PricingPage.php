@@ -43,16 +43,19 @@ class PricingPage extends Component
         return $features;
     }
 
-    // TODO(Phase 9): wire "Langgan Sekarang" ke CHIP checkout (CheckoutController).
     public function render()
     {
+        $currentPlanId = auth()->user()?->subscription?->isActive() ? auth()->user()->subscription->plan_id : null;
+
         $plans = Plan::where('active', true)->orderBy('sort_order')->get()->map(fn (Plan $plan) => [
+            'id' => $plan->id,
             'slug' => $plan->slug,
             'name' => $plan->name,
             'desc' => $this->descriptions()[$plan->slug] ?? '',
             'price' => 'RM'.number_format($plan->price_cents / 100, 0),
             'popular' => $plan->is_popular,
             'features' => $this->featuresFor($plan),
+            'isCurrent' => $plan->id === $currentPlanId,
         ]);
 
         return view('livewire.pricing.pricing-page', [

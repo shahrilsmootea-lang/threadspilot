@@ -23,13 +23,15 @@ class SettingsPage extends Component
     {
         $user = Auth::user();
         $name = $user?->name ?? 'Aisyah Zulkifli';
+        $subscription = $user?->subscription;
 
         return view('livewire.settings.settings-page', [
             'name' => $name,
             'initial' => mb_strtoupper(mb_substr($name, 0, 1)),
             'email' => $user?->email ?? 'aisyah.sells@gmail.com',
             'savedTemplates' => $this->savedTemplates(),
-            'referralCode' => 'AISYAH10',
+            'referralCode' => $user?->referral_code ?? '—',
+            'subscription' => $subscription,
         ]);
     }
 }

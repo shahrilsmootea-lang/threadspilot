@@ -7,6 +7,7 @@ use App\Models\Niche;
 use App\Models\Post;
 use App\Models\PostMedia;
 use App\Services\ShortLinkService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Auth;
 use Intervention\Image\ImageManager;
 use Intervention\Image\Drivers\Gd\Driver;
@@ -165,7 +166,14 @@ class CopywritingGenerator extends Component
             return;
         }
 
-        // TODO(Phase 9): sekat ikut kuota plan sebelum benarkan jadual (PostPolicy::create()).
+        try {
+            $this->authorize('create', Post::class);
+        } catch (AuthorizationException $e) {
+            $this->addError('quota', $e->getMessage());
+
+            return;
+        }
+
         $this->persist('dijadual', now()->addDay()->setTime(8, 0)->toDateTimeString());
 
         session()->flash('status', 'Post dijadualkan.');

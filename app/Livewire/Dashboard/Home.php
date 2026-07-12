@@ -25,7 +25,7 @@ class Home extends Component
         };
 
         $daysLeft = $subscription?->current_period_end
-            ? max(0, now()->diffInDays($subscription->current_period_end, false))
+            ? max(0, (int) ceil(now()->diffInDays($subscription->current_period_end, false)))
             : 0;
         $renewNote = $subscription?->current_period_end
             ? 'Renew '.$subscription->current_period_end->translatedFormat('d M Y')

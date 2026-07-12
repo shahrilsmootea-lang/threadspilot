@@ -21,10 +21,19 @@
                     <div class="text-[13px] text-teks-muted font-semibold">/bulan</div>
                 </div>
 
-                <button type="button" class="w-full text-center py-3 rounded-btn text-sm font-bold mb-6
-                    {{ $plan['popular'] ? 'bg-biru-utama text-white' : 'border border-biru-utama text-biru-utama' }}">
-                    Langgan Sekarang
-                </button>
+                @if ($plan['isCurrent'])
+                    <div class="w-full text-center py-3 rounded-btn text-sm font-bold mb-6 bg-hijau-bg text-hijau">
+                        Plan Semasa
+                    </div>
+                @else
+                    <form method="POST" action="{{ route('billing.checkout', $plan['id']) }}">
+                        @csrf
+                        <button type="submit" class="w-full text-center py-3 rounded-btn text-sm font-bold mb-6
+                            {{ $plan['popular'] ? 'bg-biru-utama text-white' : 'border border-biru-utama text-biru-utama' }}">
+                            Langgan Sekarang
+                        </button>
+                    </form>
+                @endif
 
                 <div class="flex flex-col gap-3">
                     @foreach ($plan['features'] as $feature)
