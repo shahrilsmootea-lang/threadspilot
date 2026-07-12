@@ -34,7 +34,7 @@
         @endforeach
     </div>
 
-    <a href="{{ route('dashboard') }}" wire:navigate class="block mt-[18px] bg-biru-utama text-white text-center py-[13px] rounded-btn text-[14.5px] font-bold">
+    <button type="button" wire:click="finishOnboarding" class="w-full mt-[18px] bg-biru-utama text-white text-center py-[13px] rounded-btn text-[14.5px] font-bold">
         Teruskan →
-    </a>
+    </button>
 </div>

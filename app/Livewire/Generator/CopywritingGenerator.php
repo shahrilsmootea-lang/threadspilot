@@ -2,45 +2,66 @@
 
 namespace App\Livewire\Generator;
 
+use App\Contracts\CopywritingServiceInterface;
+use App\Models\Niche;
+use App\Models\Post;
+use App\Models\PostMedia;
+use App\Services\ShortLinkService;
+use Illuminate\Support\Facades\Auth;
+use Intervention\Image\ImageManager;
+use Intervention\Image\Drivers\Gd\Driver;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 #[Layout('layouts.app')]
 class CopywritingGenerator extends Component
 {
+    use WithFileUploads;
+
+    public ?int $nicheId = null;
+
     public string $genLength = 'Sederhana';
 
     public string $genTone = 'Santai';
 
     public string $genLang = 'Rojak';
 
-    public string $productLink = 'https://shopee.com.my/serum-glow-x2';
+    public string $productLink = '';
 
-    public int $captionIndex = 0;
+    public $productImage = null;
 
-    // TODO(Phase 7): ganti dengan panggilan sebenar ke CopywritingServiceInterface (OpenAI / fake mode).
-    protected function sampleCaptions(): array
+    public ?string $generatedCaption = null;
+
+    public array $generatedHooks = [];
+
+    public array $generatedHashtags = [];
+
+    public function mount(): void
     {
-        return [
-            'Dah try banyak produk tapi kulit still kering & kusam? 😩 Serum ni beza. Formula ringan, cepat resap, glow terus dalam 3 hari pakai. Testimoni dah 200+ real customer, bukan paid promote random. Stock minggu ni terhad je — order sekarang sebelum sold out balik macam batch sebelum ni. 🛒✨',
-            'Ramai dm tanya "produk ni betul-betul jalan ke?" — jawapan ringkas: YA. Customer repeat order sebab hasil nampak dalam masa singkat, bukan tunggu bulan. Harga masih promo minggu ni je, lepas ni naik balik. Jangan tunggu sampai orang lain habiskan stock dulu 👀',
-            'PSA untuk yang tengah cari side income: affiliate program kami dah bayar 300+ orang bulan lepas. Tak perlu modal, tak perlu stock sendiri. Just share link, kami handle order & delivery. Slot terhad untuk cohort bulan ni.',
-        ];
+        $this->nicheId = Auth::user()->niches()->first()?->id ?? Niche::orderBy('sort_order')->first()?->id;
     }
 
-    protected function hooks(): array
+    public function updatedProductImage(): void
     {
-        return [
-            'Korang confirm pernah rasa masalah ni kan? 👀',
-            'Jangan scroll lagi kalau nak glow macam artis 😍',
-            'Real cerita: customer ni repeat order 5 kali sebulan.',
-            'PSA untuk yang tengah cari side income part time...',
-        ];
+        $this->validate([
+            'productImage' => ['nullable', 'image', 'max:5120'],
+        ]);
     }
 
-    protected function hashtags(): array
+    protected function lengthMap(): array
     {
-        return ['#jualanonline', '#peniagamalaysia', '#shopeemalaysia', '#tiktokshopmy', '#affiliatemarketing', '#bisnesonline'];
+        return ['Pendek' => 'pendek', 'Sederhana' => 'sederhana', 'Panjang' => 'panjang'];
+    }
+
+    protected function toneMap(): array
+    {
+        return ['Santai' => 'santai', 'Hard-sell' => 'hardsell', 'Lucu' => 'lucu', 'Formal' => 'formal'];
+    }
+
+    protected function langMap(): array
+    {
+        return ['BM' => 'bm', 'English' => 'en', 'Rojak' => 'rojak'];
     }
 
     public function setLength(string $value): void
@@ -60,19 +81,105 @@ class CopywritingGenerator extends Component
 
     public function generate(): void
     {
-        $this->captionIndex++;
+        $this->validate([
+            'productLink' => ['nullable', 'url'],
+        ]);
+
+        $niche = Niche::find($this->nicheId);
+
+        $result = app(CopywritingServiceInterface::class)->generate([
+            'niche' => $niche?->slug ?? 'bisnes',
+            'length' => $this->lengthMap()[$this->genLength],
+            'tone' => $this->toneMap()[$this->genTone],
+            'language' => $this->langMap()[$this->genLang],
+            'product_link' => $this->productLink ?: null,
+        ]);
+
+        $this->generatedCaption = $result['caption'];
+        $this->generatedHooks = $result['hooks'];
+        $this->generatedHashtags = $result['hashtags'];
+    }
+
+    protected function persist(string $status, ?string $scheduledAt = null): Post
+    {
+        $niche = Niche::find($this->nicheId);
+
+        $post = Post::create([
+            'user_id' => Auth::id(),
+            'niche_id' => $niche?->id,
+            'caption' => $this->generatedCaption ?? '',
+            'hashtags' => $this->generatedHashtags,
+            'language' => $this->langMap()[$this->genLang],
+            'tone' => $this->toneMap()[$this->genTone],
+            'length' => $this->lengthMap()[$this->genLength],
+            'link_original' => $this->productLink ?: null,
+            'status' => $status,
+            'scheduled_at' => $scheduledAt,
+        ]);
+
+        if ($this->productLink) {
+            $shortLink = app(ShortLinkService::class)->shorten($this->productLink, Auth::user(), $post);
+            $post->update(['short_link_id' => $shortLink->id]);
+        }
+
+        if ($this->productImage) {
+            // intervention/image: re-encode gambar (buang EXIF & payload polyglot) sebelum simpan.
+            $manager = new ImageManager(new Driver);
+            $encoded = $manager->read($this->productImage->getRealPath())->toWebp(85);
+
+            $filename = \Illuminate\Support\Str::uuid().'.webp';
+            $path = 'post-media/'.$filename;
+            \Illuminate\Support\Facades\Storage::disk('public')->put($path, (string) $encoded);
+
+            PostMedia::create([
+                'post_id' => $post->id,
+                'disk' => 'public',
+                'path' => $path,
+                'mime' => 'image/webp',
+                'order' => 0,
+            ]);
+        }
+
+        return $post;
+    }
+
+    public function saveDraft(): void
+    {
+        if (! $this->generatedCaption) {
+            $this->addError('generate', 'Sila generate caption dahulu.');
+
+            return;
+        }
+
+        $this->persist('draf');
+
+        session()->flash('status', 'Draf disimpan.');
+        $this->redirect(route('kalendar', absolute: false), navigate: true);
+    }
+
+    public function schedulePost(): void
+    {
+        if (! $this->generatedCaption) {
+            $this->addError('generate', 'Sila generate caption dahulu.');
+
+            return;
+        }
+
+        // TODO(Phase 9): sekat ikut kuota plan sebelum benarkan jadual (PostPolicy::create()).
+        $this->persist('dijadual', now()->addDay()->setTime(8, 0)->toDateTimeString());
+
+        session()->flash('status', 'Post dijadualkan.');
+        $this->redirect(route('kalendar', absolute: false), navigate: true);
     }
 
     public function render()
     {
-        $captions = $this->sampleCaptions();
-        $caption = $captions[$this->captionIndex % count($captions)];
-
         return view('livewire.generator.copywriting-generator', [
-            'captionText' => $caption,
-            'captionLength' => mb_strlen($caption),
-            'hooks' => $this->hooks(),
-            'hashtags' => $this->hashtags(),
+            'niches' => Niche::orderBy('sort_order')->get(),
+            'captionText' => $this->generatedCaption ?? '',
+            'captionLength' => mb_strlen($this->generatedCaption ?? ''),
+            'hooks' => $this->generatedHooks,
+            'hashtags' => $this->generatedHashtags,
         ]);
     }
 }

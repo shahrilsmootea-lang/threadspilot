@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ShortLinkRedirectController;
 use App\Livewire\Calendar\CalendarBoard;
 use App\Livewire\Dashboard\Home;
 use App\Livewire\Generator\CopywritingGenerator;
@@ -16,5 +17,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('tetapan', SettingsPage::class)->name('tetapan');
     Route::get('harga', PricingPage::class)->name('harga');
 });
+
+Route::get('/l/{code}', ShortLinkRedirectController::class)->name('short-link.redirect');
 
 require __DIR__.'/auth.php';

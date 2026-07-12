@@ -4,6 +4,7 @@ namespace App\Livewire\Onboarding;
 
 use App\Livewire\Forms\LoginForm;
 use App\Models\Consent;
+use App\Models\Niche;
 use App\Models\User;
 use App\Services\Auth\OtpService;
 use Illuminate\Support\Facades\Auth;
@@ -54,16 +55,9 @@ class AuthWizard extends Component
 
     protected function niches(): array
     {
-        return [
-            ['key' => 'fesyen', 'label' => 'Fesyen'],
-            ['key' => 'kecantikan', 'label' => 'Kecantikan'],
-            ['key' => 'makanan', 'label' => 'Makanan'],
-            ['key' => 'gadget', 'label' => 'Gadget'],
-            ['key' => 'kesihatan', 'label' => 'Kesihatan'],
-            ['key' => 'parenting', 'label' => 'Parenting'],
-            ['key' => 'bisnes', 'label' => 'Bisnes'],
-            ['key' => 'travel', 'label' => 'Travel'],
-        ];
+        return Niche::orderBy('sort_order')->get()
+            ->map(fn (Niche $n) => ['key' => $n->slug, 'label' => $n->name_ms])
+            ->all();
     }
 
     // TODO(Phase 8): ganti dengan data akaun Threads sebenar dari jadual threads_accounts.
@@ -90,6 +84,15 @@ class AuthWizard extends Component
         } else {
             $this->selectedNiches[] = $key;
         }
+    }
+
+    public function finishOnboarding(): void
+    {
+        $niches = Niche::whereIn('slug', $this->selectedNiches)->pluck('id');
+
+        Auth::user()->niches()->sync($niches);
+
+        $this->redirect(route('dashboard', absolute: false), navigate: true);
     }
 
     public function register(): void
