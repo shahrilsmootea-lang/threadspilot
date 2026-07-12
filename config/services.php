@@ -61,4 +61,8 @@ return [
         'fake' => env('CHIP_FAKE_MODE', true),
     ],
 
+    'short_links' => [
+        'base_url' => env('SHORT_LINK_BASE_URL'),
+    ],
+
 ];

@@ -2,47 +2,61 @@
 
 namespace App\Livewire\Pricing;
 
+use App\Models\Plan;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 #[Layout('layouts.app')]
 class PricingPage extends Component
 {
-    // TODO(Phase 9): ganti dengan data jadual `plans` sebenar + wire CTA ke CHIP checkout.
-    protected function plans(): array
+    protected function descriptions(): array
     {
         return [
-            [
-                'slug' => 'starter',
-                'name' => 'Starter',
-                'desc' => 'Untuk yang baru mula jual online',
-                'price' => 'RM19',
-                'popular' => false,
-                'features' => ['30 post/bulan', '1 akaun Threads', '3 niche', 'AI copywriting asas'],
-            ],
-            [
-                'slug' => 'pro',
-                'name' => 'Pro',
-                'desc' => 'Untuk seller aktif & affiliate marketer',
-                'price' => 'RM39',
-                'popular' => true,
-                'features' => ['150 post/bulan', '3 akaun Threads', 'Semua niche', 'Analytics penuh', 'AI hook generator'],
-            ],
-            [
-                'slug' => 'business',
-                'name' => 'Business',
-                'desc' => 'Untuk agency & tim seller besar',
-                'price' => 'RM49',
-                'popular' => false,
-                'features' => ['Post tanpa had', '5 akaun Threads', 'Priority AI processing', 'Program referral', 'Support keutamaan'],
-            ],
+            'starter' => 'Untuk yang baru mula jual online',
+            'pro' => 'Untuk seller aktif & affiliate marketer',
+            'business' => 'Untuk agency & tim seller besar',
         ];
     }
 
+    protected function featuresFor(Plan $plan): array
+    {
+        $features = [
+            $plan->posts_per_month ? "{$plan->posts_per_month} post/bulan" : 'Post tanpa had',
+            "{$plan->threads_accounts_limit} akaun Threads",
+            $plan->niches_limit ? "{$plan->niches_limit} niche" : 'Semua niche',
+        ];
+
+        if ($plan->features['analytics'] ?? false) {
+            $features[] = 'Analytics penuh';
+        }
+
+        if ($plan->features['priority_ai'] ?? false) {
+            $features[] = 'Priority AI processing';
+        } else {
+            $features[] = 'AI copywriting asas';
+        }
+
+        if ($plan->features['referral'] ?? false) {
+            $features[] = 'Program referral';
+        }
+
+        return $features;
+    }
+
+    // TODO(Phase 9): wire "Langgan Sekarang" ke CHIP checkout (CheckoutController).
     public function render()
     {
+        $plans = Plan::where('active', true)->orderBy('sort_order')->get()->map(fn (Plan $plan) => [
+            'slug' => $plan->slug,
+            'name' => $plan->name,
+            'desc' => $this->descriptions()[$plan->slug] ?? '',
+            'price' => 'RM'.number_format($plan->price_cents / 100, 0),
+            'popular' => $plan->is_popular,
+            'features' => $this->featuresFor($plan),
+        ]);
+
         return view('livewire.pricing.pricing-page', [
-            'plans' => $this->plans(),
+            'plans' => $plans,
         ]);
     }
 }
