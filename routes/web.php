@@ -9,7 +9,8 @@ use App\Livewire\Pricing\PricingPage;
 use App\Livewire\Settings\SettingsPage;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'welcome');
+// Tiada landing page marketing dalam skop PRD — hala terus ke skrin Daftar/Log Masuk sebenar.
+Route::redirect('/', '/register');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', Home::class)->name('dashboard');

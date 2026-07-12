@@ -1,58 +1,77 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# ThreadPilot
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+SaaS Malaysia untuk penjanaan caption AI dan penjadualan auto-post ke [Threads](https://threads.net) — dibina untuk seller online, affiliate marketer, dan content creator. Lihat [`ThreadPilot-PRD.md`](../ThreadPilot-PRD.md) untuk skop produk penuh.
 
-## About Laravel
+## Stack
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+| Lapisan | Teknologi |
+|---|---|
+| Framework | Laravel 13, PHP 8.4 |
+| Frontend interaktif | Livewire 3 (Class API) + Alpine.js |
+| Styling | Tailwind CSS 3 (token warna tersuai, lihat `tailwind.config.js`) + Plus Jakarta Sans (self-hosted) |
+| Pangkalan data | MySQL 8.4 (production) / MariaDB (dev tempatan via XAMPP) |
+| Queue | Database driver (dev) / Redis (disyorkan production) |
+| Testing | Pest |
+| AI | OpenAI (`openai-php/client`) — abstrak di sebalik `CopywritingServiceInterface` |
+| Threads | Meta Graph API — abstrak di sebalik `ThreadsClientInterface` |
+| Pembayaran | CHIP Collect (chip-in.asia) |
+| Auth | Laravel Breeze (Livewire) + Socialite (Google) + OTP e-mel tersuai |
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Mod Fake (pembangunan tanpa API key sebenar)
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Setiap integrasi luaran (OpenAI, Threads, CHIP) mempunyai implementasi "fake" yang aktif secara default (`AI_FAKE_MODE`, `THREADS_FAKE_MODE`, `CHIP_FAKE_MODE` semuanya `true` dalam `.env.example`). Ini membolehkan seluruh aplikasi — daftar, sahkan OTP, sambung Threads, jana caption, jadual post, auto-post, langgan plan, webhook — diuji sepenuhnya tanpa sebarang kunci API sebenar:
 
-## Learning Laravel
+- **AI**: `FakeCopywritingService` pulangkan caption/hook/hashtag contoh mengikut niche & tone.
+- **Threads**: `FakeThreadsClient` + skrin consent tiruan (`/connect-threads/fake-consent`) — sambung "akaun" tanpa Meta App.
+- **CHIP**: skrin checkout tiruan (`/billing/fake-checkout/{plan}`) — aktifkan langganan terus tanpa akaun CHIP.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Tukar kepada `false` + isi kunci sebenar dalam `.env` bila sedia untuk integrasi produksi.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Setup Tempatan
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+1. **Keperluan**: PHP 8.4, Composer, Node 20+, MySQL/MariaDB.
+2. Klon/salin projek, kemudian:
+   ```bash
+   composer install
+   npm install
+   cp .env.example .env
+   php artisan key:generate
+   ```
+3. Cipta pangkalan data `threadpilot` dan kemaskini `DB_*` dalam `.env` mengikut kredential anda.
+4. ```bash
+   php artisan migrate --seed   # seed Plan (Starter/Pro/Business) & 8 Niche
+   php artisan storage:link
+   npm run build                # atau `npm run dev` untuk mod pembangunan
+   ```
+5. ```bash
+   php artisan serve
+   ```
+   Layari `http://127.0.0.1:8000`.
 
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+### Queue worker & scheduler (perlu berjalan untuk auto-post & jana OTP kod segera)
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+php artisan queue:work        # proses job: PublishScheduledPostJob, ProcessChipWebhookJob, dll
+php artisan schedule:work     # jalankan cron tempatan (posts:publish-due setiap minit, analytics:pull-insights harian)
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Tanpa `queue:work` berjalan, job akan menunggu dalam jadual `jobs` sehingga worker seterusnya dimulakan.
 
-## Contributing
+### Ujian
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+php artisan test              # atau ./vendor/bin/pest
+```
 
-## Code of Conduct
+## Struktur Kod Penting
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+- `app/Livewire/` — semua 6 skrin (Onboarding, Generator, Dashboard, Calendar, Pricing, Settings) sebagai komponen Livewire Class API.
+- `app/Contracts/` + `app/Services/{AI,Threads,Chip}/` — abstraksi integrasi luaran (interface + implementasi real/fake).
+- `app/Jobs/` — `PublishScheduledPostJob` (auto-post terjadual), `ProcessChipWebhookJob`, `PullThreadsInsightsJob`.
+- `app/Policies/PostPolicy.php` — penguatkuasaan kuota post ikut plan.
+- `database/migrations/` — skema penuh (lihat urutan fail untuk rujukan bulat `posts` ↔ `short_links`).
+- `docs/DEPLOY-FORGE.md` — panduan deploy ke Laravel Forge.
 
-## Security Vulnerabilities
+## Deploy
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Lihat [`docs/DEPLOY-FORGE.md`](docs/DEPLOY-FORGE.md) untuk langkah penuh deploy ke Laravel Forge.
