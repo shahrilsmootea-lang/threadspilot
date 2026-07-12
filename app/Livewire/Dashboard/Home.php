@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Dashboard;
 
+use App\Models\Post;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -9,17 +10,36 @@ use Livewire\Component;
 #[Layout('layouts.app')]
 class Home extends Component
 {
-    // TODO(Phase 6): ganti semua data contoh di bawah dengan data sebenar dari DB.
     protected function statCards(): array
     {
+        $user = Auth::user();
+        $scheduledCount = $user->posts()->where('status', 'dijadual')->count();
+        $publishedCount = $user->posts()->where('status', 'diterbitkan')->count();
+
+        $subscription = $user->subscription;
+        $planName = $subscription?->plan?->name ?? 'Belum melanggan';
+        $planNote = match (true) {
+            ! $subscription => 'Pilih plan untuk mula',
+            (bool) $subscription->plan?->posts_per_month => "{$subscription->plan->posts_per_month} post/bulan",
+            default => 'Post tanpa had',
+        };
+
+        $daysLeft = $subscription?->current_period_end
+            ? max(0, now()->diffInDays($subscription->current_period_end, false))
+            : 0;
+        $renewNote = $subscription?->current_period_end
+            ? 'Renew '.$subscription->current_period_end->translatedFormat('d M Y')
+            : 'Tiada langganan aktif';
+
         return [
-            ['label' => 'Post Dijadual', 'value' => '12', 'note' => '↑ 4 minggu ini', 'noteColor' => 'text-hijau', 'highlight' => false],
-            ['label' => 'Post Diterbitkan', 'value' => '84', 'note' => 'Sejak Jan 2026', 'noteColor' => 'text-teks-muted', 'highlight' => false],
-            ['label' => 'Plan Semasa', 'value' => 'Pro', 'note' => '150 post/bulan', 'noteColor' => 'text-biru-utama', 'highlight' => true],
-            ['label' => 'Hari Baki Langganan', 'value' => '18', 'unit' => 'hari', 'note' => 'Renew 30 Jul 2026', 'noteColor' => 'text-warning', 'highlight' => false],
+            ['label' => 'Post Dijadual', 'value' => (string) $scheduledCount, 'note' => 'Akan diterbitkan', 'noteColor' => 'text-hijau', 'highlight' => false],
+            ['label' => 'Post Diterbitkan', 'value' => (string) $publishedCount, 'note' => 'Jumlah keseluruhan', 'noteColor' => 'text-teks-muted', 'highlight' => false],
+            ['label' => 'Plan Semasa', 'value' => $planName, 'note' => $planNote, 'noteColor' => 'text-biru-utama', 'highlight' => true],
+            ['label' => 'Hari Baki Langganan', 'value' => (string) $daysLeft, 'unit' => 'hari', 'note' => $renewNote, 'noteColor' => 'text-warning', 'highlight' => false],
         ];
     }
 
+    // TODO(Phase 10): ganti dengan data sebenar dari analytics_snapshots (PullThreadsInsightsJob).
     protected function chartBars(): array
     {
         return [
@@ -33,14 +53,34 @@ class Home extends Component
         ];
     }
 
+    protected function relativeDayLabel(\Illuminate\Support\Carbon $date): string
+    {
+        return match (true) {
+            $date->isToday() => 'Hari ini',
+            $date->isTomorrow() => 'Esok',
+            default => $date->translatedFormat('d M'),
+        };
+    }
+
+    protected function malayTime(\Illuminate\Support\Carbon $date): string
+    {
+        return $date->format('g:i').' '.($date->hour < 12 ? 'PG' : 'PTG');
+    }
+
     protected function upcomingPosts(): array
     {
-        return [
-            ['title' => 'Promo Raya Serum Glow — Auto Post', 'time' => 'Esok, 8:00 PG', 'color' => 'bg-biru-utama'],
-            ['title' => 'Hook: "Rugi kalau tak cuba ni"', 'time' => '14 Jul, 2:00 PTG', 'color' => 'bg-kuning'],
-            ['title' => 'Testimoni Customer #47', 'time' => '16 Jul, 8:00 PG', 'color' => 'bg-biru-utama'],
-            ['title' => 'Draf: Flash Sale Weekend', 'time' => '18 Jul, 6:00 PTG', 'color' => 'bg-kuning'],
-        ];
+        return Auth::user()->posts()
+            ->whereIn('status', ['dijadual', 'draf'])
+            ->whereNotNull('scheduled_at')
+            ->orderBy('scheduled_at')
+            ->limit(4)
+            ->get()
+            ->map(fn (Post $post) => [
+                'title' => \Illuminate\Support\Str::limit(strip_tags($post->caption), 45),
+                'time' => $this->relativeDayLabel($post->scheduled_at).', '.$this->malayTime($post->scheduled_at),
+                'color' => $post->status === 'dijadual' ? 'bg-biru-utama' : 'bg-kuning',
+            ])
+            ->all();
     }
 
     public function render()

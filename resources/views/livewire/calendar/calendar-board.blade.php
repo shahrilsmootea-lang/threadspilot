@@ -2,12 +2,12 @@
     {{-- Header --}}
     <div class="flex items-center justify-between mb-6 flex-wrap gap-4">
         <div class="flex items-center gap-[14px]">
-            <div class="text-[22px] font-extrabold text-teks-gelap">{{ $monthLabel }}</div>
+            <div class="text-[22px] font-extrabold text-teks-gelap capitalize">{{ $monthLabel }}</div>
             <div class="flex gap-[6px]">
-                <button type="button" class="w-[30px] h-[30px] rounded-lg border border-border flex items-center justify-center">
+                <button type="button" wire:click="previousMonth" class="w-[30px] h-[30px] rounded-lg border border-border flex items-center justify-center">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M15 18L9 12L15 6" stroke="#64748B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
-                <button type="button" class="w-[30px] h-[30px] rounded-lg border border-border flex items-center justify-center">
+                <button type="button" wire:click="nextMonth" class="w-[30px] h-[30px] rounded-lg border border-border flex items-center justify-center">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M9 6L15 12L9 18" stroke="#64748B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
             </div>
@@ -33,7 +33,10 @@
             @endforeach
 
             @foreach ($calendarCells as $cell)
-                <div class="min-h-[92px] p-2 border-r border-b border-border {{ $cell['isToday'] ? 'bg-[#FDF6E9]' : 'bg-white' }} {{ $cell['inMonth'] ? '' : 'opacity-[0.35]' }}">
+                <div
+                    x-on:dragover.prevent
+                    x-on:drop.prevent="$wire.movePost($event.dataTransfer.getData('postId'), '{{ $cell['dateIso'] }}')"
+                    class="min-h-[92px] p-2 border-r border-b border-border {{ $cell['isToday'] ? 'bg-[#FDF6E9]' : 'bg-white' }} {{ $cell['inMonth'] ? '' : 'opacity-[0.35]' }}">
                     <div class="flex items-center mb-[6px]">
                         <div class="text-[12.5px] w-5 h-5 rounded-full flex items-center justify-center
                             {{ $cell['isToday'] ? 'font-extrabold text-white bg-biru-utama' : ($cell['inMonth'] ? 'font-semibold text-teks-gelap' : 'font-semibold text-[#B6BEC9]') }}">
@@ -42,7 +45,10 @@
                     </div>
                     <div class="flex flex-col gap-1">
                         @foreach ($cell['chips'] as $chip)
-                            <div class="text-[10.5px] font-bold px-[6px] py-1 rounded-md truncate cursor-grab {{ $chip['auto'] ? 'bg-biru-tint text-biru-utama' : 'bg-warning-bg text-warning' }}">
+                            <div
+                                draggable="true"
+                                x-on:dragstart="$event.dataTransfer.setData('postId', '{{ $chip['id'] }}')"
+                                class="text-[10.5px] font-bold px-[6px] py-1 rounded-md truncate cursor-grab {{ $chip['auto'] ? 'bg-biru-tint text-biru-utama' : 'bg-warning-bg text-warning' }}">
                                 {{ $chip['time'] }}
                             </div>
                         @endforeach

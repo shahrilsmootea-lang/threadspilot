@@ -2,86 +2,108 @@
 
 namespace App\Livewire\Calendar;
 
+use App\Models\Post;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 #[Layout('layouts.app')]
 class CalendarBoard extends Component
 {
-    public string $monthLabel = 'Julai 2026';
+    public int $year;
 
-    protected int $today = 12;
+    public int $month;
+
+    public function mount(): void
+    {
+        $this->year = (int) now()->year;
+        $this->month = (int) now()->month;
+    }
+
+    public function previousMonth(): void
+    {
+        $cursor = Carbon::create($this->year, $this->month, 1)->subMonth();
+        $this->year = $cursor->year;
+        $this->month = $cursor->month;
+    }
+
+    public function nextMonth(): void
+    {
+        $cursor = Carbon::create($this->year, $this->month, 1)->addMonth();
+        $this->year = $cursor->year;
+        $this->month = $cursor->month;
+    }
 
     protected function weekdayLabels(): array
     {
         return ['Isn', 'Sel', 'Rab', 'Kha', 'Jum', 'Sab', 'Aha'];
     }
 
-    // TODO(Phase 6/8): ganti data contoh dengan post sebenar dari DB (relationship posts->scheduled_at).
-    protected function chipMap(): array
+    protected function malayTime(Carbon $date): string
     {
-        return [
-            2 => [['type' => 'auto', 'time' => '8:00 PG']],
-            4 => [['type' => 'draft', 'time' => '2:00 PTG']],
-            7 => [['type' => 'auto', 'time' => '8:00 PG'], ['type' => 'auto', 'time' => '6:00 PTG']],
-            9 => [['type' => 'draft', 'time' => '10:00 PG']],
-            11 => [['type' => 'auto', 'time' => '8:00 PG']],
-            14 => [['type' => 'draft', 'time' => '2:00 PTG']],
-            16 => [['type' => 'auto', 'time' => '8:00 PG']],
-            18 => [['type' => 'auto', 'time' => '6:00 PTG']],
-            21 => [['type' => 'draft', 'time' => '10:00 PG']],
-            23 => [['type' => 'auto', 'time' => '8:00 PG']],
-            25 => [['type' => 'auto', 'time' => '8:00 PG'], ['type' => 'draft', 'time' => '2:00 PTG']],
-            28 => [['type' => 'auto', 'time' => '8:00 PG']],
-            30 => [['type' => 'draft', 'time' => '10:00 PG']],
-        ];
+        return $date->format('g:i').' '.($date->hour < 12 ? 'PG' : 'PTG');
     }
 
-    protected function cellFor(int $day, bool $inMonth, array $chips): array
+    public function movePost(int $postId, string $newDate): void
     {
-        $isToday = $inMonth && $day === $this->today;
+        $post = Post::where('id', $postId)->where('user_id', Auth::id())->first();
 
-        return [
-            'label' => $day,
-            'inMonth' => $inMonth,
-            'isToday' => $isToday,
-            'chips' => array_map(fn ($c) => [
-                'time' => $c['time'],
-                'auto' => $c['type'] === 'auto',
-            ], $chips),
-        ];
+        if (! $post || ! in_array($post->status, ['dijadual', 'draf'], true)) {
+            return;
+        }
+
+        $time = $post->scheduled_at?->format('H:i:s') ?? '08:00:00';
+        $post->update(['scheduled_at' => "{$newDate} {$time}"]);
     }
 
-    protected function calendarCells(): array
+    protected function calendarCells(Carbon $monthStart, Carbon $today, $postsByDay): array
     {
-        $chipMap = $this->chipMap();
+        $startOfGrid = $monthStart->copy()->startOfWeek(Carbon::MONDAY);
+        $endOfGrid = $monthStart->copy()->endOfMonth()->endOfWeek(Carbon::SUNDAY);
+
         $cells = [];
+        $cursor = $startOfGrid->copy();
 
-        foreach ([29, 30] as $d) {
-            $cells[] = $this->cellFor($d, false, []);
-        }
+        while ($cursor->lte($endOfGrid)) {
+            $iso = $cursor->toDateString();
+            $inMonth = $cursor->month === $monthStart->month;
 
-        for ($d = 1; $d <= 31; $d++) {
-            $cells[] = $this->cellFor($d, true, $chipMap[$d] ?? []);
-        }
+            $cells[] = [
+                'label' => $cursor->day,
+                'dateIso' => $iso,
+                'inMonth' => $inMonth,
+                'isToday' => $inMonth && $cursor->isSameDay($today),
+                'chips' => $postsByDay->get($iso, collect())->map(fn (Post $post) => [
+                    'id' => $post->id,
+                    'time' => $this->malayTime($post->scheduled_at),
+                    'auto' => $post->status === 'dijadual',
+                ])->all(),
+            ];
 
-        foreach ([1, 2] as $d) {
-            $cells[] = $this->cellFor($d, false, []);
+            $cursor->addDay();
         }
 
         return $cells;
     }
 
-    public function movePost(int $postId, string $newDate): void
-    {
-        // TODO(Phase 8): kemaskini posts.scheduled_at bila drag-drop dilaksanakan dengan data sebenar.
-    }
-
     public function render()
     {
+        $monthStart = Carbon::create($this->year, $this->month, 1);
+        $gridStart = $monthStart->copy()->startOfWeek(Carbon::MONDAY);
+        $gridEnd = $monthStart->copy()->endOfMonth()->endOfWeek(Carbon::SUNDAY);
+
+        $posts = Auth::user()->posts()
+            ->whereIn('status', ['dijadual', 'draf'])
+            ->whereBetween('scheduled_at', [$gridStart->startOfDay(), $gridEnd->endOfDay()])
+            ->orderBy('scheduled_at')
+            ->get()
+            ->groupBy(fn (Post $post) => $post->scheduled_at->toDateString());
+
         return view('livewire.calendar.calendar-board', [
+            'monthLabel' => $monthStart->translatedFormat('F Y'),
             'weekdayLabels' => $this->weekdayLabels(),
-            'calendarCells' => $this->calendarCells(),
+            'calendarCells' => $this->calendarCells($monthStart, now(), $posts),
         ]);
     }
 }

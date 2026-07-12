@@ -4,10 +4,10 @@
         ThreadPilot perlukan akses untuk auto-post bagi pihak anda.
     </div>
 
-    <button type="button" class="w-full bg-[#16202B] text-white flex items-center justify-center gap-[9px] py-[13px] rounded-btn text-sm font-bold mb-[22px]">
+    <a href="{{ route('auth.threads.redirect') }}" class="w-full bg-[#16202B] text-white flex items-center justify-center gap-[9px] py-[13px] rounded-btn text-sm font-bold mb-[22px]">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M17 3H21V7M21 3L13 11" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 13V19C19 20.1 18.1 21 17 21H5C3.9 21 3 20.1 3 19V7C3 5.9 3.9 5 5 5H11" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         Login ke Threads
-    </button>
+    </a>
 
     <div class="text-[11.5px] font-bold text-teks-muted uppercase tracking-[0.4px] mb-[10px]">Akaun Disambungkan</div>
     @foreach ($connectedAccounts as $acc)
@@ -25,9 +25,9 @@
         </div>
     @endforeach
 
-    <button type="button" class="w-full border-[1.5px] border-dashed border-[#C7CFDA] text-center py-[11px] rounded-btn text-[13px] font-semibold text-biru-utama mt-1">
+    <a href="{{ route('auth.threads.redirect') }}" class="block w-full border-[1.5px] border-dashed border-[#C7CFDA] text-center py-[11px] rounded-btn text-[13px] font-semibold text-biru-utama mt-1">
         + Tambah Akaun
-    </button>
+    </a>
     <div class="text-[11.5px] text-teks-muted text-center mt-3">
         Plan Pro anda membenarkan sehingga 3 akaun Threads.
     </div>

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -10,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['user_id', 'threads_account_id', 'niche_id', 'caption', 'hook', 'hashtags', 'language', 'tone', 'length', 'link_original', 'short_link_id', 'status', 'scheduled_at', 'published_at', 'threads_post_id', 'failure_reason', 'retry_count'])]
 class Post extends Model
 {
+    use HasFactory;
+
     protected function casts(): array
     {
         return [

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\GoogleController;
+use App\Http\Controllers\ThreadsConnectController;
 use App\Livewire\Auth\ConfirmPassword;
 use App\Livewire\Auth\ForgotPassword;
 use App\Livewire\Auth\ResetPassword;
@@ -20,6 +21,12 @@ Route::get('verify-email', AuthWizard::class)
 
 Route::get('auth/google/redirect', [GoogleController::class, 'redirect'])->name('auth.google.redirect');
 Route::get('auth/google/callback', [GoogleController::class, 'callback'])->name('auth.google.callback');
+
+Route::middleware('auth')->group(function () {
+    Route::get('connect-threads/redirect', [ThreadsConnectController::class, 'redirect'])->name('auth.threads.redirect');
+    Route::get('connect-threads/callback', [ThreadsConnectController::class, 'callback'])->name('auth.threads.callback');
+    Route::get('connect-threads/fake-consent', [ThreadsConnectController::class, 'fakeConsent'])->name('connect-threads.fake-consent');
+});
 
 Route::middleware('guest')->group(function () {
     Route::get('forgot-password', ForgotPassword::class)

@@ -62,7 +62,7 @@
         <div class="border border-border rounded-card-sm p-[22px]">
             <div class="text-[15px] font-bold text-teks-gelap mb-4">Post Akan Datang</div>
             <div class="flex flex-col gap-3">
-                @foreach ($upcomingPosts as $post)
+                @forelse ($upcomingPosts as $post)
                     <div class="flex items-center gap-[11px]">
                         <div class="w-2 h-2 rounded-full shrink-0 {{ $post['color'] }}"></div>
                         <div class="flex-1 min-w-0">
@@ -70,7 +70,9 @@
                             <div class="text-[11.5px] text-teks-muted">{{ $post['time'] }}</div>
                         </div>
                     </div>
-                @endforeach
+                @empty
+                    <div class="text-[13px] text-teks-muted">Tiada post akan datang lagi.</div>
+                @endforelse
             </div>
         </div>
     </div>

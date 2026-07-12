@@ -60,10 +60,19 @@ class AuthWizard extends Component
             ->all();
     }
 
-    // TODO(Phase 8): ganti dengan data akaun Threads sebenar dari jadual threads_accounts.
     protected function connectedAccounts(): array
     {
-        return [];
+        if (! Auth::check()) {
+            return [];
+        }
+
+        return Auth::user()->threadsAccounts()->where('status', 'connected')->get()
+            ->map(fn ($acc) => [
+                'handle' => $acc->username,
+                'initial' => mb_strtoupper(mb_substr(ltrim($acc->username, '@'), 0, 1)),
+                'color' => $acc->avatar_color ?? '#185FA5',
+            ])
+            ->all();
     }
 
     public function setAuthTab(string $tab): void
