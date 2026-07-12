@@ -29,4 +29,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 Route::get('/l/{code}', ShortLinkRedirectController::class)->name('short-link.redirect');
 
+Route::view('/privasi', 'legal.privacy-policy')->name('privacy');
+Route::view('/terma', 'legal.terms')->name('terms');
+
 require __DIR__.'/auth.php';

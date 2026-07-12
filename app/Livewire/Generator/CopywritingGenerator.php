@@ -41,6 +41,10 @@ class CopywritingGenerator extends Component
     public function mount(): void
     {
         $this->nicheId = Auth::user()->niches()->first()?->id ?? Niche::orderBy('sort_order')->first()?->id;
+
+        if (session()->has('use_caption_template')) {
+            $this->generatedCaption = session()->pull('use_caption_template');
+        }
     }
 
     public function updatedProductImage(): void

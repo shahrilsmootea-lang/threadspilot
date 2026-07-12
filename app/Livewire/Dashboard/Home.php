@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Dashboard;
 
+use App\Models\AnalyticsSnapshot;
 use App\Models\Post;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
@@ -39,8 +40,7 @@ class Home extends Component
         ];
     }
 
-    // TODO(Phase 10): ganti dengan data sebenar dari analytics_snapshots (PullThreadsInsightsJob).
-    protected function chartBars(): array
+    protected function sampleChartBars(): array
     {
         return [
             ['label' => 'Isn', 'height' => 48, 'peak' => false],
@@ -50,6 +50,58 @@ class Home extends Component
             ['label' => 'Jum', 'height' => 96, 'peak' => true],
             ['label' => 'Sab', 'height' => 70, 'peak' => false],
             ['label' => 'Aha', 'height' => 52, 'peak' => false],
+        ];
+    }
+
+    protected function accountLevelSnapshots()
+    {
+        $accountIds = Auth::user()->threadsAccounts()->pluck('id');
+
+        return AnalyticsSnapshot::whereIn('threads_account_id', $accountIds)
+            ->whereNull('post_id')
+            ->whereBetween('date', [now()->subDays(6)->toDateString(), now()->toDateString()])
+            ->orderBy('date')
+            ->get();
+    }
+
+    protected function analytics(): array
+    {
+        $snapshots = $this->accountLevelSnapshots();
+
+        if ($snapshots->isEmpty()) {
+            return [
+                'bars' => $this->sampleChartBars(),
+                'avgLikes' => 312,
+                'avgReply' => 48,
+                'followersGrowth' => '+6.4%',
+            ];
+        }
+
+        $byDate = $snapshots->groupBy(fn ($s) => $s->date->toDateString());
+        $maxTotal = $byDate->map(fn ($rows) => $rows->sum('likes') + $rows->sum('replies'))->max() ?: 1;
+
+        $bars = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $date = now()->subDays($i);
+            $rows = $byDate->get($date->toDateString(), collect());
+            $total = $rows->sum('likes') + $rows->sum('replies');
+
+            $bars[] = [
+                'label' => mb_substr($date->translatedFormat('D'), 0, 3),
+                'height' => max(8, (int) round(($total / $maxTotal) * 100)),
+                'peak' => $total === $maxTotal,
+            ];
+        }
+
+        $followersFirst = $snapshots->first()->followers_count ?? 0;
+        $followersLast = $snapshots->last()->followers_count ?? 0;
+        $growth = $followersFirst > 0 ? (($followersLast - $followersFirst) / $followersFirst) * 100 : 0;
+
+        return [
+            'bars' => $bars,
+            'avgLikes' => (int) round($snapshots->avg('likes')),
+            'avgReply' => (int) round($snapshots->avg('replies')),
+            'followersGrowth' => ($growth >= 0 ? '+' : '').number_format($growth, 1).'%',
         ];
     }
 
@@ -85,10 +137,15 @@ class Home extends Component
 
     public function render()
     {
+        $analytics = $this->analytics();
+
         return view('livewire.dashboard.home', [
             'userName' => explode(' ', Auth::user()?->name ?? 'Aisyah Zulkifli')[0],
             'statCards' => $this->statCards(),
-            'chartBars' => $this->chartBars(),
+            'chartBars' => $analytics['bars'],
+            'avgLikes' => $analytics['avgLikes'],
+            'avgReply' => $analytics['avgReply'],
+            'followersGrowth' => $analytics['followersGrowth'],
             'upcomingPosts' => $this->upcomingPosts(),
         ]);
     }

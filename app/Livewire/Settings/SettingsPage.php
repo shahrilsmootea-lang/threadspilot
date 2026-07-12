@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Settings;
 
+use App\Models\CaptionTemplate;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -9,14 +10,49 @@ use Livewire\Component;
 #[Layout('layouts.app')]
 class SettingsPage extends Component
 {
-    // TODO(Phase 6/9/10): ganti data contoh dengan data sebenar (user, subscription, caption_templates, referral).
-    protected function savedTemplates(): array
+    public bool $showTemplateForm = false;
+
+    public string $newTemplateName = '';
+
+    public string $newTemplateBody = '';
+
+    public function showNewTemplateForm(): void
     {
-        return [
-            ['name' => 'Promo Flash Sale', 'preview' => 'Stock terhad minggu ni je — order sekarang sebelum sold out...'],
-            ['name' => 'Testimoni Customer', 'preview' => 'Real cerita dari customer kami yang dah repeat order 5 kali...'],
-            ['name' => 'Hard-sell Closing', 'preview' => 'Rugi kalau tak baca ni sampai habis, serious...'],
-        ];
+        $this->showTemplateForm = true;
+    }
+
+    public function saveTemplate(): void
+    {
+        $validated = $this->validate([
+            'newTemplateName' => ['required', 'string', 'max:100'],
+            'newTemplateBody' => ['required', 'string', 'max:1000'],
+        ]);
+
+        Auth::user()->captionTemplates()->create([
+            'name' => $validated['newTemplateName'],
+            'body' => $validated['newTemplateBody'],
+        ]);
+
+        $this->reset(['showTemplateForm', 'newTemplateName', 'newTemplateBody']);
+        session()->flash('status', 'Template disimpan.');
+    }
+
+    public function deleteTemplate(int $templateId): void
+    {
+        $template = CaptionTemplate::where('id', $templateId)->where('user_id', Auth::id())->first();
+        $template?->delete();
+    }
+
+    public function useTemplate(int $templateId): void
+    {
+        $template = CaptionTemplate::where('id', $templateId)->where('user_id', Auth::id())->first();
+
+        if (! $template) {
+            return;
+        }
+
+        session(['use_caption_template' => $template->body]);
+        $this->redirect(route('buat-post', absolute: false), navigate: true);
     }
 
     public function render()
@@ -29,8 +65,10 @@ class SettingsPage extends Component
             'name' => $name,
             'initial' => mb_strtoupper(mb_substr($name, 0, 1)),
             'email' => $user?->email ?? 'aisyah.sells@gmail.com',
-            'savedTemplates' => $this->savedTemplates(),
+            'savedTemplates' => $user?->captionTemplates()->latest()->get() ?? collect(),
             'referralCode' => $user?->referral_code ?? '—',
+            'referralCreditsCents' => $user?->referralCredits()->sum('amount_cents') ?? 0,
+            'referralCount' => $user?->referralsMade()->where('status', 'credited')->count() ?? 0,
             'subscription' => $subscription,
         ]);
     }

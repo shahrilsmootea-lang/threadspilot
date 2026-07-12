@@ -16,7 +16,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 
-#[Fillable(['name', 'email', 'password', 'google_id', 'avatar_path', 'phone', 'locale'])]
+#[Fillable(['name', 'email', 'password', 'google_id', 'avatar_path', 'phone', 'locale', 'referred_by_user_id'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail
 {

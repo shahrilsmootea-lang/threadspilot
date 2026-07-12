@@ -46,15 +46,15 @@
             <div class="flex gap-6 mt-5 pt-[18px] border-t border-border">
                 <div>
                     <div class="text-[11.5px] text-teks-muted font-semibold">Avg Likes</div>
-                    <div class="text-[17px] font-extrabold text-teks-gelap mt-[3px]">312</div>
+                    <div class="text-[17px] font-extrabold text-teks-gelap mt-[3px]">{{ $avgLikes }}</div>
                 </div>
                 <div>
                     <div class="text-[11.5px] text-teks-muted font-semibold">Avg Reply</div>
-                    <div class="text-[17px] font-extrabold text-teks-gelap mt-[3px]">48</div>
+                    <div class="text-[17px] font-extrabold text-teks-gelap mt-[3px]">{{ $avgReply }}</div>
                 </div>
                 <div>
                     <div class="text-[11.5px] text-teks-muted font-semibold">Followers Growth</div>
-                    <div class="text-[17px] font-extrabold text-hijau mt-[3px]">+6.4%</div>
+                    <div class="text-[17px] font-extrabold text-hijau mt-[3px]">{{ $followersGrowth }}</div>
                 </div>
             </div>
         </div>

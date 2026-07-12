@@ -38,6 +38,8 @@ class AuthWizard extends Component
 
     public int $resendCooldown = 0;
 
+    public ?string $referralCodeUsed = null;
+
     public function mount(): void
     {
         if (Auth::check()) {
@@ -50,7 +52,11 @@ class AuthWizard extends Component
             $this->step = 'otp';
             $this->email = Auth::user()->email;
             $this->resendCooldown = app(OtpService::class)->secondsUntilResendAllowed(Auth::user());
+
+            return;
         }
+
+        $this->referralCodeUsed = request()->query('ref');
     }
 
     protected function niches(): array
@@ -118,10 +124,15 @@ class AuthWizard extends Component
 
         $name = Str::title(str_replace(['.', '_', '-'], ' ', Str::before($validated['email'], '@')));
 
+        $referrer = $this->referralCodeUsed
+            ? User::where('referral_code', $this->referralCodeUsed)->first()
+            : null;
+
         $user = User::create([
             'name' => $name,
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
+            'referred_by_user_id' => $referrer?->id,
         ]);
 
         Consent::create([

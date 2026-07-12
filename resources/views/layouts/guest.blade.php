@@ -14,5 +14,6 @@
         <div class="min-h-screen flex flex-col items-center justify-center py-10 px-4">
             {{ $slot }}
         </div>
+        <x-cookie-banner />
     </body>
 </html>

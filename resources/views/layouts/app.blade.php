@@ -37,5 +37,6 @@
                 </main>
             </div>
         </div>
+        <x-cookie-banner />
     </body>
 </html>

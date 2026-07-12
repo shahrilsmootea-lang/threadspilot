@@ -4,6 +4,7 @@ namespace App\Services\Chip;
 
 use App\Models\Payment;
 use App\Models\Subscription;
+use App\Services\ReferralService;
 
 /**
  * Logik kongsi untuk aktifkan langganan lepas pembayaran berjaya — dipanggil
@@ -11,6 +12,8 @@ use App\Models\Subscription;
  */
 class SubscriptionActivationService
 {
+    public function __construct(protected ReferralService $referrals) {}
+
     public function activate(Subscription $subscription, array $paymentPayload = []): void
     {
         $subscription->update([
@@ -31,5 +34,7 @@ class SubscriptionActivationService
             'paid_at' => now(),
             'raw_payload' => $paymentPayload,
         ]);
+
+        $this->referrals->creditForActivation($subscription->fresh());
     }
 }

@@ -36,8 +36,8 @@
                     <input wire:model="consentAccepted" type="checkbox" class="mt-[3px] rounded border-border text-biru-utama">
                     <span>
                         Saya bersetuju dengan
-                        <span class="text-biru-utama font-semibold">Terma</span> &amp;
-                        <span class="text-biru-utama font-semibold">Privasi</span> ThreadPilot.
+                        <a href="{{ route('terms') }}" target="_blank" class="text-biru-utama font-semibold underline">Terma</a> &amp;
+                        <a href="{{ route('privacy') }}" target="_blank" class="text-biru-utama font-semibold underline">Privasi</a> ThreadPilot.
                     </span>
                 </label>
                 @error('consentAccepted') <div class="text-[11.5px] text-red-600">{{ $message }}</div> @enderror
@@ -61,7 +61,7 @@
 
     <div class="text-[11.5px] text-teks-muted text-center mt-[18px] leading-[1.5]">
         Dengan daftar, anda bersetuju dengan
-        <span class="text-biru-utama font-semibold">Terma</span> &amp;
-        <span class="text-biru-utama font-semibold">Privasi</span> ThreadPilot.
+        <a href="{{ route('terms') }}" target="_blank" class="text-biru-utama font-semibold underline">Terma</a> &amp;
+        <a href="{{ route('privacy') }}" target="_blank" class="text-biru-utama font-semibold underline">Privasi</a> ThreadPilot.
     </div>
 </div>
