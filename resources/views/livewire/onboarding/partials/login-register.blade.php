@@ -11,25 +11,43 @@
         </button>
     </div>
 
-    <div class="text-xl font-extrabold text-teks-gelap mb-1">Jom mula, sis/bro! 👋</div>
+    <div class="text-xl font-extrabold text-teks-gelap mb-1">
+        {{ $authTab === 'masuk' ? 'Selamat kembali! 👋' : 'Jom mula, sis/bro! 👋' }}
+    </div>
     <div class="text-[13px] text-teks-sekunder mb-[22px] leading-[1.5]">
-        Daftar percuma &amp; auto-post Threads dalam 5 minit.
+        {{ $authTab === 'masuk' ? 'Log masuk untuk sambung urus post anda.' : 'Daftar percuma & auto-post Threads dalam 5 minit.' }}
     </div>
 
-    <div class="flex flex-col gap-[14px]">
-        <div>
-            <div class="text-[12.5px] font-semibold text-teks-label mb-[6px]">Email</div>
-            <input wire:model="email" type="text" class="w-full box-border px-[14px] py-[11px] rounded-btn border border-border text-[13.5px] font-sans text-teks-gelap" />
-        </div>
-        <div>
-            <div class="text-[12.5px] font-semibold text-teks-label mb-[6px]">Kata Laluan</div>
-            <input wire:model="password" type="password" class="w-full box-border px-[14px] py-[11px] rounded-btn border border-border text-[13.5px] font-sans text-teks-gelap" />
-        </div>
-    </div>
+    <form wire:submit="{{ $authTab === 'masuk' ? 'login' : 'register' }}">
+        <div class="flex flex-col gap-[14px]">
+            <div>
+                <div class="text-[12.5px] font-semibold text-teks-label mb-[6px]">Email</div>
+                <input wire:model="email" type="text" class="w-full box-border px-[14px] py-[11px] rounded-btn border border-border text-[13.5px] font-sans text-teks-gelap" />
+                @error('email') <div class="text-[11.5px] text-red-600 mt-1">{{ $message }}</div> @enderror
+            </div>
+            <div>
+                <div class="text-[12.5px] font-semibold text-teks-label mb-[6px]">Kata Laluan</div>
+                <input wire:model="password" type="password" class="w-full box-border px-[14px] py-[11px] rounded-btn border border-border text-[13.5px] font-sans text-teks-gelap" />
+                @error('password') <div class="text-[11.5px] text-red-600 mt-1">{{ $message }}</div> @enderror
+            </div>
 
-    <button type="button" wire:click="goToStep('otp')" class="w-full mt-5 bg-biru-utama text-white text-center py-[13px] rounded-btn text-[14.5px] font-bold">
-        {{ $authTab === 'masuk' ? 'Log Masuk' : 'Daftar dengan Email' }}
-    </button>
+            @if ($authTab === 'daftar')
+                <label class="flex items-start gap-2 text-[11.5px] text-teks-sekunder leading-[1.5] cursor-pointer">
+                    <input wire:model="consentAccepted" type="checkbox" class="mt-[3px] rounded border-border text-biru-utama">
+                    <span>
+                        Saya bersetuju dengan
+                        <span class="text-biru-utama font-semibold">Terma</span> &amp;
+                        <span class="text-biru-utama font-semibold">Privasi</span> ThreadPilot.
+                    </span>
+                </label>
+                @error('consentAccepted') <div class="text-[11.5px] text-red-600">{{ $message }}</div> @enderror
+            @endif
+        </div>
+
+        <button type="submit" class="w-full mt-5 bg-biru-utama text-white text-center py-[13px] rounded-btn text-[14.5px] font-bold">
+            {{ $authTab === 'masuk' ? 'Log Masuk' : 'Daftar dengan Email' }}
+        </button>
+    </form>
 
     <div class="flex items-center gap-[10px] my-[18px]">
         <div class="flex-1 h-px bg-border"></div>
@@ -37,9 +55,9 @@
         <div class="flex-1 h-px bg-border"></div>
     </div>
 
-    <button type="button" class="w-full border border-border text-center py-3 rounded-btn text-sm font-semibold text-teks-label">
+    <a href="{{ route('auth.google.redirect') }}" class="block w-full border border-border text-center py-3 rounded-btn text-sm font-semibold text-teks-label">
         Sambung dengan Google
-    </button>
+    </a>
 
     <div class="text-[11.5px] text-teks-muted text-center mt-[18px] leading-[1.5]">
         Dengan daftar, anda bersetuju dengan

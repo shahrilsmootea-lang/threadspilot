@@ -1,20 +1,27 @@
 <?php
 
-use App\Http\Controllers\Auth\VerifyEmailController;
+use App\Http\Controllers\Auth\GoogleController;
 use App\Livewire\Auth\ConfirmPassword;
 use App\Livewire\Auth\ForgotPassword;
 use App\Livewire\Auth\ResetPassword;
-use App\Livewire\Auth\VerifyEmail;
 use App\Livewire\Onboarding\AuthWizard;
 use Illuminate\Support\Facades\Route;
 
+// AuthWizard menguruskan sendiri status guest/belum-disahkan/sudah-disahkan
+// dalam mount(), jadi tiada middleware guest/auth diperlukan di sini.
+Route::get('register', AuthWizard::class)->name('register');
+Route::get('login', AuthWizard::class)->name('login');
+
+// EnsureEmailIsVerified middleware akan redirect user yang belum sah OTP ke sini —
+// AuthWizard::mount() akan terus papar langkah OTP untuk mereka.
+Route::get('verify-email', AuthWizard::class)
+    ->middleware('auth')
+    ->name('verification.notice');
+
+Route::get('auth/google/redirect', [GoogleController::class, 'redirect'])->name('auth.google.redirect');
+Route::get('auth/google/callback', [GoogleController::class, 'callback'])->name('auth.google.callback');
+
 Route::middleware('guest')->group(function () {
-    Route::get('register', AuthWizard::class)
-        ->name('register');
-
-    Route::get('login', AuthWizard::class)
-        ->name('login');
-
     Route::get('forgot-password', ForgotPassword::class)
         ->name('password.request');
 
@@ -23,13 +30,6 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
-    Route::get('verify-email', VerifyEmail::class)
-        ->name('verification.notice');
-
-    Route::get('verify-email/{id}/{hash}', VerifyEmailController::class)
-        ->middleware(['signed', 'throttle:6,1'])
-        ->name('verification.verify');
-
     Route::get('confirm-password', ConfirmPassword::class)
         ->name('password.confirm');
 });

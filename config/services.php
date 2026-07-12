@@ -35,4 +35,30 @@ return [
         ],
     ],
 
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI'),
+    ],
+
+    'openai' => [
+        'api_key' => env('OPENAI_API_KEY'),
+        'model' => env('OPENAI_MODEL', 'gpt-4o-mini'),
+        'fake' => env('AI_FAKE_MODE', true),
+    ],
+
+    'threads' => [
+        'client_id' => env('THREADS_CLIENT_ID'),
+        'client_secret' => env('THREADS_CLIENT_SECRET'),
+        'redirect' => env('THREADS_REDIRECT_URI'),
+        'fake' => env('THREADS_FAKE_MODE', true),
+    ],
+
+    'chip' => [
+        'secret_key' => env('CHIP_SECRET_KEY'),
+        'brand_id' => env('CHIP_BRAND_ID'),
+        'webhook_public_key' => env('CHIP_WEBHOOK_PUBLIC_KEY'),
+        'fake' => env('CHIP_FAKE_MODE', true),
+    ],
+
 ];

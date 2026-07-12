@@ -15,10 +15,20 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->string('email')->unique();
+            // email_verified_at digunakan semula sebagai penanda "OTP disahkan" (bukan link e-mel Laravel biasa).
             $table->timestamp('email_verified_at')->nullable();
-            $table->string('password');
+            $table->string('password')->nullable();
+            $table->string('google_id')->nullable()->unique();
+            $table->string('avatar_path')->nullable();
+            $table->string('phone')->nullable();
+            $table->string('referral_code', 10)->nullable()->unique();
+            $table->foreignId('referred_by_user_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('consent_accepted_at')->nullable();
+            $table->string('consent_version')->nullable();
+            $table->string('locale', 5)->default('ms');
             $table->rememberToken();
             $table->timestamps();
+            $table->softDeletes();
         });
 
         Schema::create('password_reset_tokens', function (Blueprint $table) {

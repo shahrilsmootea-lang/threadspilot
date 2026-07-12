@@ -8,19 +8,33 @@
         <span class="font-semibold text-teks-label">{{ $email }}</span>
     </div>
 
-    @php $activeIndex = array_search('', $otpDigits, true); @endphp
-    <div class="flex gap-[9px] justify-center mb-[22px]">
+    <div class="flex gap-[9px] justify-center mb-[22px]" x-data>
         @foreach ($otpDigits as $i => $digit)
-            <div class="w-11 h-[52px] rounded-btn {{ $i === $activeIndex ? 'border-2 border-biru-utama' : 'border-[1.5px] border-border' }} flex items-center justify-center text-[19px] font-bold text-teks-gelap">
-                {{ $digit }}
-            </div>
+            <input
+                type="text"
+                inputmode="numeric"
+                maxlength="1"
+                wire:model="otpDigits.{{ $i }}"
+                x-on:input="if ($el.value) { const next = $el.parentElement.children[{{ $i }} + 1]; if (next) next.focus(); }"
+                x-on:keydown.backspace="if (!$el.value) { const prev = $el.parentElement.children[{{ $i }} - 1]; if (prev) prev.focus(); }"
+                class="w-11 h-[52px] rounded-btn border-[1.5px] border-border focus:border-2 focus:border-biru-utama text-center text-[19px] font-bold text-teks-gelap outline-none"
+            />
         @endforeach
     </div>
+    @error('otp') <div class="text-[11.5px] text-red-600 mb-3">{{ $message }}</div> @enderror
 
-    <button type="button" wire:click="goToStep('threads')" class="w-full bg-biru-utama text-white text-center py-[13px] rounded-btn text-[14.5px] font-bold">
+    <button type="button" wire:click="verifyOtp" class="w-full bg-biru-utama text-white text-center py-[13px] rounded-btn text-[14.5px] font-bold">
         Sahkan &amp; Teruskan
     </button>
-    <div class="text-xs text-teks-muted mt-4">
-        Tak terima kod? <span class="text-biru-utama font-semibold">Hantar semula (00:47)</span>
+
+    <div class="text-xs text-teks-muted mt-4" x-data="{ seconds: {{ $resendCooldown }} }" x-init="const t = setInterval(() => { if (seconds > 0) seconds--; else clearInterval(t); }, 1000)">
+        <template x-if="seconds > 0">
+            <span>Tak terima kod? <span x-text="'Hantar semula (' + String(Math.floor(seconds/60)).padStart(2,'0') + ':' + String(seconds%60).padStart(2,'0') + ')'"></span></span>
+        </template>
+        <template x-if="seconds === 0">
+            <span>Tak terima kod?
+                <button type="button" wire:click="resendOtp" class="text-biru-utama font-semibold">Hantar semula</button>
+            </span>
+        </template>
     </div>
 </div>
