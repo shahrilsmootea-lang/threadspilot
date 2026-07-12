@@ -26,27 +26,29 @@
     </div>
 
     {{-- Grid --}}
-    <div class="grid grid-cols-7 border border-border rounded-card-sm overflow-hidden">
-        @foreach ($weekdayLabels as $wd)
-            <div class="p-[10px] text-center text-xs font-bold text-teks-muted bg-bg-lembut border-b border-border">{{ $wd }}</div>
-        @endforeach
+    <div class="overflow-x-auto">
+        <div class="grid grid-cols-7 border border-border rounded-card-sm overflow-hidden min-w-[700px]">
+            @foreach ($weekdayLabels as $wd)
+                <div class="p-[10px] text-center text-xs font-bold text-teks-muted bg-bg-lembut border-b border-border">{{ $wd }}</div>
+            @endforeach
 
-        @foreach ($calendarCells as $cell)
-            <div class="min-h-[92px] p-2 border-r border-b border-border {{ $cell['isToday'] ? 'bg-[#FDF6E9]' : 'bg-white' }} {{ $cell['inMonth'] ? '' : 'opacity-[0.35]' }}">
-                <div class="flex items-center mb-[6px]">
-                    <div class="text-[12.5px] w-5 h-5 rounded-full flex items-center justify-center
-                        {{ $cell['isToday'] ? 'font-extrabold text-white bg-biru-utama' : ($cell['inMonth'] ? 'font-semibold text-teks-gelap' : 'font-semibold text-[#B6BEC9]') }}">
-                        {{ $cell['label'] }}
+            @foreach ($calendarCells as $cell)
+                <div class="min-h-[92px] p-2 border-r border-b border-border {{ $cell['isToday'] ? 'bg-[#FDF6E9]' : 'bg-white' }} {{ $cell['inMonth'] ? '' : 'opacity-[0.35]' }}">
+                    <div class="flex items-center mb-[6px]">
+                        <div class="text-[12.5px] w-5 h-5 rounded-full flex items-center justify-center
+                            {{ $cell['isToday'] ? 'font-extrabold text-white bg-biru-utama' : ($cell['inMonth'] ? 'font-semibold text-teks-gelap' : 'font-semibold text-[#B6BEC9]') }}">
+                            {{ $cell['label'] }}
+                        </div>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        @foreach ($cell['chips'] as $chip)
+                            <div class="text-[10.5px] font-bold px-[6px] py-1 rounded-md truncate cursor-grab {{ $chip['auto'] ? 'bg-biru-tint text-biru-utama' : 'bg-warning-bg text-warning' }}">
+                                {{ $chip['time'] }}
+                            </div>
+                        @endforeach
                     </div>
                 </div>
-                <div class="flex flex-col gap-1">
-                    @foreach ($cell['chips'] as $chip)
-                        <div class="text-[10.5px] font-bold px-[6px] py-1 rounded-md truncate cursor-grab {{ $chip['auto'] ? 'bg-biru-tint text-biru-utama' : 'bg-warning-bg text-warning' }}">
-                            {{ $chip['time'] }}
-                        </div>
-                    @endforeach
-                </div>
-            </div>
-        @endforeach
+            @endforeach
+        </div>
     </div>
 </div>

@@ -1,4 +1,4 @@
-<div class="p-11 lg:p-12">
+<div class="p-6 md:p-9 lg:p-12">
     <div class="text-center mb-9">
         <div class="text-[26px] font-extrabold text-teks-gelap">Pilih Plan Anda</div>
         <div class="text-sm text-teks-sekunder mt-2">Upgrade untuk lebih post, lebih akaun &amp; analytics penuh.</div>

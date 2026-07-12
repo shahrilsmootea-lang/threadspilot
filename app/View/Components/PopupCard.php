@@ -9,7 +9,7 @@ use Illuminate\View\Component;
 class PopupCard extends Component
 {
     public function __construct(
-        public string $width = 'w-[400px]',
+        public string $width = 'w-full max-w-[400px]',
     ) {}
 
     public function render(): View|Closure|string
