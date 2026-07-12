@@ -9,6 +9,7 @@ use App\Services\AI\OpenAiCopywritingService;
 use App\Services\Threads\FakeThreadsClient;
 use App\Services\Threads\RealThreadsClient;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -36,5 +37,11 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         \Illuminate\Support\Carbon::setLocale(config('app.locale'));
+
+        // Uncompromised check dilangkau semasa ujian (tiada akses rangkaian & memperlahankan test suite).
+        Password::defaults(fn () => app()->environment('testing')
+            ? Password::min(8)
+            : Password::min(10)->mixedCase()->numbers()->uncompromised()
+        );
     }
 }

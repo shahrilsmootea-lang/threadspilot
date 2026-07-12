@@ -86,3 +86,36 @@ test('resend respects the cooldown window', function () {
     // Masih dalam tempoh cooldown 60 saat — tiada OTP baru dijana.
     expect(EmailOtp::where('user_id', $user->id)->count())->toBe($countBefore);
 });
+
+test('invalid login credentials show an error on the email field', function () {
+    User::factory()->create(['email' => 'exists@example.com', 'password' => bcrypt('correct-password')]);
+
+    Livewire::test(AuthWizard::class)
+        ->set('authTab', 'masuk')
+        ->set('email', 'exists@example.com')
+        ->set('password', 'wrong-password')
+        ->call('login')
+        ->assertHasErrors(['email']);
+});
+
+test('login with correct credentials for a verified user redirects to dashboard', function () {
+    $user = User::factory()->create(['email' => 'verified@example.com', 'password' => bcrypt('correct-password')]);
+
+    Livewire::test(AuthWizard::class)
+        ->set('authTab', 'masuk')
+        ->set('email', 'verified@example.com')
+        ->set('password', 'correct-password')
+        ->call('login')
+        ->assertRedirect(route('dashboard', absolute: false));
+});
+
+test('login for an unverified user routes to the otp step instead of dashboard', function () {
+    $user = User::factory()->unverified()->create(['email' => 'notverified@example.com', 'password' => bcrypt('correct-password')]);
+
+    Livewire::test(AuthWizard::class)
+        ->set('authTab', 'masuk')
+        ->set('email', 'notverified@example.com')
+        ->set('password', 'correct-password')
+        ->call('login')
+        ->assertSet('step', 'otp');
+});

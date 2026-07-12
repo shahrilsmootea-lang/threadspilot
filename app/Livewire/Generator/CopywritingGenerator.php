@@ -9,6 +9,7 @@ use App\Models\PostMedia;
 use App\Services\ShortLinkService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Intervention\Image\ImageManager;
 use Intervention\Image\Drivers\Gd\Driver;
 use Livewire\Attributes\Layout;
@@ -89,6 +90,16 @@ class CopywritingGenerator extends Component
         $this->validate([
             'productLink' => ['nullable', 'url'],
         ]);
+
+        // Elak penyalahgunaan panggilan AI berbayar (OpenAI) — had 20 generate saban minit setiap user.
+        $key = 'ai-generate:'.Auth::id();
+        if (RateLimiter::tooManyAttempts($key, 20)) {
+            $seconds = RateLimiter::availableIn($key);
+            $this->addError('generate', "Terlalu banyak percubaan generate. Cuba lagi dalam {$seconds} saat.");
+
+            return;
+        }
+        RateLimiter::hit($key, 60);
 
         $niche = Niche::find($this->nicheId);
 

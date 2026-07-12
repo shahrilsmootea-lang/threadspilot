@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -166,7 +167,15 @@ class AuthWizard extends Component
         $this->form->email = $this->email;
         $this->form->password = $this->password;
 
-        $this->form->authenticate();
+        try {
+            $this->form->authenticate();
+        } catch (ValidationException $e) {
+            // LoginForm menaikkan ralat di bawah kunci 'form.email' (untuk komponen Breeze asal) —
+            // petakan semula ke 'email' supaya @error('email') dalam view kita berfungsi.
+            $this->addError('email', $e->validator->errors()->first('form.email'));
+
+            return;
+        }
 
         $user = Auth::user();
 
