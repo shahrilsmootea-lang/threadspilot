@@ -122,7 +122,7 @@ class Home extends Component
     protected function upcomingPosts(): array
     {
         return Auth::user()->posts()
-            ->whereIn('status', ['dijadual', 'draf'])
+            ->whereIn('status', ['dijadual', 'draf', 'menghantar'])
             ->whereNotNull('scheduled_at')
             ->orderBy('scheduled_at')
             ->limit(4)
@@ -130,9 +130,32 @@ class Home extends Component
             ->map(fn (Post $post) => [
                 'title' => \Illuminate\Support\Str::limit(strip_tags($post->caption), 45),
                 'time' => $this->relativeDayLabel($post->scheduled_at).', '.$this->malayTime($post->scheduled_at),
-                'color' => $post->status === 'dijadual' ? 'bg-biru-utama' : 'bg-kuning',
+                'color' => match ($post->status) {
+                    'dijadual' => 'bg-biru-utama',
+                    'menghantar' => 'bg-hijau',
+                    default => 'bg-kuning',
+                },
             ])
             ->all();
+    }
+
+    /**
+     * Sanctum simpan last_used_at pada setiap token — guna sebagai isyarat "extension aktif baru-baru ini".
+     */
+    protected function extensionStatus(): ?array
+    {
+        if (config('services.threads.mode') !== 'extension') {
+            return null;
+        }
+
+        $token = Auth::user()->tokens()->whereJsonContains('abilities', 'posts:read')->latest('last_used_at')->first();
+
+        $connected = $token?->last_used_at && $token->last_used_at->gt(now()->subMinutes(5));
+
+        return [
+            'connected' => $connected,
+            'lastSeen' => $token?->last_used_at?->diffForHumans(),
+        ];
     }
 
     public function render()
@@ -147,6 +170,7 @@ class Home extends Component
             'avgReply' => $analytics['avgReply'],
             'followersGrowth' => $analytics['followersGrowth'],
             'upcomingPosts' => $this->upcomingPosts(),
+            'extensionStatus' => $this->extensionStatus(),
         ]);
     }
 }

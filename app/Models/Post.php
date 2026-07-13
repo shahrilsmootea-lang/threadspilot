@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['user_id', 'threads_account_id', 'niche_id', 'caption', 'hook', 'hashtags', 'language', 'tone', 'length', 'link_original', 'short_link_id', 'status', 'scheduled_at', 'published_at', 'threads_post_id', 'failure_reason', 'retry_count'])]
+#[Fillable(['user_id', 'threads_account_id', 'niche_id', 'caption', 'hook', 'hashtags', 'language', 'tone', 'length', 'link_original', 'short_link_id', 'status', 'scheduled_at', 'claimed_at', 'published_at', 'threads_post_id', 'failure_reason', 'retry_count'])]
 class Post extends Model
 {
     use HasFactory;
@@ -18,6 +18,7 @@ class Post extends Model
         return [
             'hashtags' => 'array',
             'scheduled_at' => 'datetime',
+            'claimed_at' => 'datetime',
             'published_at' => 'datetime',
         ];
     }

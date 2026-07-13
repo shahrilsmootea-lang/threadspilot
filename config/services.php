@@ -52,6 +52,10 @@ return [
         'client_secret' => env('THREADS_CLIENT_SECRET'),
         'redirect' => env('THREADS_REDIRECT_URI'),
         'fake' => env('THREADS_FAKE_MODE', true),
+        // 'extension' (Cara B, default — posting via Chrome extension) atau 'api' (Cara A, Meta App diluluskan).
+        'mode' => env('THREADS_MODE', 'extension'),
+        // Berapa lama post kekal 'menghantar' (di-claim extension) sebelum reset balik ke 'dijadual'.
+        'claim_timeout_minutes' => env('THREADS_CLAIM_TIMEOUT_MINUTES', 5),
     ],
 
     'chip' => [

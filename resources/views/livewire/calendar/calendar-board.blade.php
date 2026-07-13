@@ -1,4 +1,11 @@
 <div class="p-9 lg:p-10">
+    @if (config('services.threads.mode') === 'extension')
+        <div class="bg-warning-bg text-warning text-[12.5px] font-semibold px-4 py-3 rounded-btn mb-5 flex items-start gap-2">
+            <span>⚠️</span>
+            <span>Post dihantar melalui <strong>ThreadPilot Extension</strong>. Pastikan Chrome dibuka & anda log masuk Threads pada waktu jadual. Post tertunggak akan dihantar sebaik Chrome dibuka semula.</span>
+        </div>
+    @endif
+
     {{-- Header --}}
     <div class="flex items-center justify-between mb-6 flex-wrap gap-4">
         <div class="flex items-center gap-[14px]">
@@ -18,6 +25,9 @@
             </div>
             <div class="flex items-center gap-[6px] text-[12.5px] text-teks-label font-semibold">
                 <div class="w-[9px] h-[9px] rounded-full bg-kuning"></div> Draf
+            </div>
+            <div class="flex items-center gap-[6px] text-[12.5px] text-teks-label font-semibold">
+                <div class="w-[9px] h-[9px] rounded-full bg-hijau"></div> Sedang Dihantar
             </div>
             <a href="{{ route('buat-post') }}" wire:navigate class="bg-biru-utama text-white px-4 py-[10px] rounded-[9px] text-[13.5px] font-bold">
                 + Tambah Post
@@ -45,11 +55,18 @@
                     </div>
                     <div class="flex flex-col gap-1">
                         @foreach ($cell['chips'] as $chip)
+                            @php
+                                $chipClasses = match ($chip['status']) {
+                                    'dijadual' => 'bg-biru-tint text-biru-utama cursor-grab',
+                                    'menghantar' => 'bg-hijau-bg text-hijau cursor-default',
+                                    default => 'bg-warning-bg text-warning cursor-grab',
+                                };
+                            @endphp
                             <div
-                                draggable="true"
+                                draggable="{{ $chip['status'] !== 'menghantar' ? 'true' : 'false' }}"
                                 x-on:dragstart="$event.dataTransfer.setData('postId', '{{ $chip['id'] }}')"
-                                class="text-[10.5px] font-bold px-[6px] py-1 rounded-md truncate cursor-grab {{ $chip['auto'] ? 'bg-biru-tint text-biru-utama' : 'bg-warning-bg text-warning' }}">
-                                {{ $chip['time'] }}
+                                class="text-[10.5px] font-bold px-[6px] py-1 rounded-md truncate {{ $chipClasses }}">
+                                {{ $chip['status'] === 'menghantar' ? '↻ ' : '' }}{{ $chip['time'] }}
                             </div>
                         @endforeach
                     </div>

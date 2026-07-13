@@ -6,6 +6,7 @@ use App\Contracts\CopywritingServiceInterface;
 use App\Contracts\ThreadsClientInterface;
 use App\Services\AI\FakeCopywritingService;
 use App\Services\AI\OpenAiCopywritingService;
+use App\Services\Threads\ExtensionRelayThreadsClient;
 use App\Services\Threads\FakeThreadsClient;
 use App\Services\Threads\RealThreadsClient;
 use Illuminate\Support\ServiceProvider;
@@ -24,10 +25,19 @@ class AppServiceProvider extends ServiceProvider
                 : new OpenAiCopywritingService;
         });
 
-        $this->app->bind(ThreadsClientInterface::class, function () {
+        // OAuth connect (sambung akaun) sama untuk Cara A & Cara B — cuma cara publish berbeza.
+        $this->app->bind('threads.oauth', function () {
             return config('services.threads.fake')
                 ? new FakeThreadsClient
                 : new RealThreadsClient;
+        });
+
+        $this->app->bind(ThreadsClientInterface::class, function () {
+            if (config('services.threads.mode') === 'extension') {
+                return new ExtensionRelayThreadsClient($this->app->make('threads.oauth'));
+            }
+
+            return $this->app->make('threads.oauth');
         });
     }
 

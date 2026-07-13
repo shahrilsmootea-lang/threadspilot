@@ -7,6 +7,8 @@ use App\Models\User;
 
 beforeEach(function () {
     config(['services.threads.fake' => true]);
+    // Ini menguji laluan Cara A (server publish terus) — bukan default THREADS_MODE=extension.
+    config(['services.threads.mode' => 'api']);
 });
 
 test('publishing a due post with a connected account marks it diterbitkan', function () {

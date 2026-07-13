@@ -77,6 +77,7 @@ class CalendarBoard extends Component
                 'chips' => $postsByDay->get($iso, collect())->map(fn (Post $post) => [
                     'id' => $post->id,
                     'time' => $this->malayTime($post->scheduled_at),
+                    'status' => $post->status,
                     'auto' => $post->status === 'dijadual',
                 ])->all(),
             ];
@@ -94,7 +95,7 @@ class CalendarBoard extends Component
         $gridEnd = $monthStart->copy()->endOfMonth()->endOfWeek(Carbon::SUNDAY);
 
         $posts = Auth::user()->posts()
-            ->whereIn('status', ['dijadual', 'draf'])
+            ->whereIn('status', ['dijadual', 'draf', 'menghantar'])
             ->whereBetween('scheduled_at', [$gridStart->startOfDay(), $gridEnd->endOfDay()])
             ->orderBy('scheduled_at')
             ->get()

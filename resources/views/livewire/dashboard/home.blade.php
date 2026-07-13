@@ -10,6 +10,19 @@
         </a>
     </div>
 
+    @if ($extensionStatus)
+        <div class="flex items-center gap-[6px] text-[12.5px] font-semibold mb-6 {{ $extensionStatus['connected'] ? 'text-hijau' : 'text-warning' }}">
+            <div class="w-[8px] h-[8px] rounded-full {{ $extensionStatus['connected'] ? 'bg-hijau' : 'bg-warning' }}"></div>
+            @if ($extensionStatus['connected'])
+                ThreadPilot Extension Aktif
+            @elseif ($extensionStatus['lastSeen'])
+                Extension terakhir aktif {{ $extensionStatus['lastSeen'] }} — pastikan Chrome dibuka untuk auto-post
+            @else
+                Extension belum disambung — pasang ThreadPilot Extension untuk auto-post berfungsi
+            @endif
+        </div>
+    @endif
+
     {{-- Stat cards --}}
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-[18px] mb-7">
         @foreach ($statCards as $card)
