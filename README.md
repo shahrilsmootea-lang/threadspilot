@@ -67,10 +67,17 @@ php artisan test              # atau ./vendor/bin/pest
 
 - `app/Livewire/` — semua 6 skrin (Onboarding, Generator, Dashboard, Calendar, Pricing, Settings) sebagai komponen Livewire Class API.
 - `app/Contracts/` + `app/Services/{AI,Threads,Chip}/` — abstraksi integrasi luaran (interface + implementasi real/fake).
-- `app/Jobs/` — `PublishScheduledPostJob` (auto-post terjadual), `ProcessChipWebhookJob`, `PullThreadsInsightsJob`.
+- `app/Jobs/` — `PublishScheduledPostJob` (auto-post terjadual, Cara A), `ProcessChipWebhookJob`, `PullThreadsInsightsJob`.
 - `app/Policies/PostPolicy.php` — penguatkuasaan kuota post ikut plan.
 - `database/migrations/` — skema penuh (lihat urutan fail untuk rujukan bulat `posts` ↔ `short_links`).
 - `docs/DEPLOY-FORGE.md` — panduan deploy ke Laravel Forge.
+
+## Posting ke Threads: Cara A vs Cara B
+
+Meta App review (untuk Threads API rasmi) ditunda buat masa ini — auto-post dihantar melalui **Chrome extension** (`extension/`) yang mengautomasikan composer threads.net dalam sesi log masuk user sendiri, bukan panggilan API server-side.
+
+- **Cara B (default, `THREADS_MODE=extension`)**: server sedia `routes/api.php` (`/api/v1/*`, Sanctum token) untuk extension poll/lapor status post. Lihat `docs/EXTENSION-TESTING.md` untuk cara load & uji extension.
+- **Cara A (`THREADS_MODE=api`)**: bila Meta App diluluskan, tukar flag ni — `posts:publish-due` cron + `PublishScheduledPostJob` (server publish terus via `ThreadsClientInterface`) hidup semula tanpa ubah kod lain.
 
 ## Deploy
 

@@ -88,6 +88,24 @@ test('posts due only returns due posts for the currently logged-in threads accou
     expect($ids)->toBe([$duePostA->id]);
 });
 
+test('posts upcoming lists scheduled and sending posts regardless of account, ordered by time', function () {
+    $user = User::factory()->create();
+    $account = ThreadsAccount::factory()->for($user)->create();
+
+    $later = Post::factory()->for($user)->create(['status' => 'dijadual', 'scheduled_at' => now()->addDays(2), 'threads_account_id' => $account->id]);
+    $sending = Post::factory()->for($user)->create(['status' => 'menghantar', 'scheduled_at' => now()->addMinute(), 'claimed_at' => now()]);
+    $draft = Post::factory()->for($user)->create(['status' => 'draf', 'scheduled_at' => null]);
+
+    Sanctum::actingAs($user, ['posts:read']);
+
+    $response = $this->getJson('/api/v1/posts/upcoming');
+
+    $response->assertOk();
+    $ids = collect($response->json('posts'))->pluck('id')->all();
+    expect($ids)->toBe([$sending->id, $later->id]);
+    expect($ids)->not->toContain($draft->id);
+});
+
 test('claim transitions a post to menghantar and sets claimed_at', function () {
     $user = User::factory()->create();
     $account = ThreadsAccount::factory()->for($user)->create();

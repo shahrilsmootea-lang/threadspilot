@@ -43,6 +43,24 @@ class PostsController extends Controller
         ]);
     }
 
+    /**
+     * Senarai post akan datang (bukan hanya yang dah sampai masa) — untuk paparan
+     * "Post Akan Datang" dalam popup extension. Tidak difilter ikut akaun Threads
+     * (popup tunjuk semua supaya user nampak apa yang dijadualkan keseluruhan).
+     */
+    public function upcoming(Request $request): JsonResponse
+    {
+        $posts = Post::where('user_id', $request->user()->id)
+            ->whereIn('status', ['dijadual', 'menghantar'])
+            ->orderBy('scheduled_at')
+            ->limit(10)
+            ->get();
+
+        return response()->json([
+            'posts' => $posts->map(fn (Post $post) => $this->serialize($post) + ['status' => $post->status]),
+        ]);
+    }
+
     public function claim(Request $request, Post $post): JsonResponse
     {
         $this->authorizeOwnership($request, $post);

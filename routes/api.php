@@ -24,6 +24,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
         Route::middleware('abilities:posts:read')->group(function () {
             Route::get('posts/due', [PostsController::class, 'due'])->name('posts.due');
+            Route::get('posts/upcoming', [PostsController::class, 'upcoming'])->name('posts.upcoming');
             Route::get('posts/{post}/media', [PostsController::class, 'media'])->name('posts.media');
         });
 
