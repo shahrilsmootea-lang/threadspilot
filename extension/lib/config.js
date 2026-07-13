@@ -1,11 +1,9 @@
 // Konfigurasi extension ThreadPilot. Tukar API_BASE_URL bila deploy ke production.
 //
-// PENTING (selector Threads): DOM threads.net BUKAN API rasmi — ia boleh berubah bila-bila
+// PENTING (selector Threads): DOM threads.com BUKAN API rasmi — ia boleh berubah bila-bila
 // masa tanpa notis. Semua selector CSS/text yang content script guna untuk automasi composer
 // diasingkan DI SINI SAHAJA supaya bila Threads ubah struktur halaman mereka, kita cuma perlu
-// kemaskini fail ni (bukan gali semula seluruh content/threads.js). Nilai di bawah ialah
-// tekaan terbaik berdasarkan corak biasa Meta (aria-label, data-testid) — WAJIB disahkan &
-// diselaraskan semula terhadap threads.net sebenar sebelum guna production (rujuk docs/EXTENSION-TESTING.md).
+// kemaskini fail ni (bukan gali semula seluruh content/threads.js).
 const THREADPILOT_CONFIG = {
   API_BASE_URL: 'http://127.0.0.1:8000/api/v1',
 
@@ -14,24 +12,29 @@ const THREADPILOT_CONFIG = {
   // Berapa lama (saat) tunggu composer/hasil post sebelum anggap gagal.
   ACTION_TIMEOUT_SECONDS: 20,
 
+  // Disahkan terhadap threads.com sebenar (2026-07-13): Meta tak guna aria-label/data-testid
+  // pada butang² ni (semua <div role="button">), jadi kita padan ikut teks tepat, bukan CSS
+  // selector semata-mata. Lihat findByRoleText() dalam content/threads.js.
   THREADS_SELECTORS: {
-    // Butang "New thread" pada bar navigasi/FAB untuk buka composer.
-    newThreadButton: '[aria-label="New thread" i], [aria-label="Utas baharu" i]',
+    // Butang "New thread" (sidebar/nav) untuk buka dialog composer.
+    newThreadButton: { role: 'button', text: 'New thread' },
 
-    // Kotak teks composer (contenteditable) tempat caption ditaip.
+    // Dialog composer yang terbuka lepas klik "New thread".
+    composerDialog: 'div[role="dialog"]',
+
+    // Kotak teks composer (contenteditable), diskop dalam composerDialog.
     composerTextbox: 'div[contenteditable="true"][role="textbox"]',
 
-    // Input fail tersembunyi untuk lampir gambar (biasa <input type="file">).
-    imageFileInput: 'input[type="file"][accept*="image"]',
+    // Input fail tersembunyi untuk lampir gambar, diskop dalam composerDialog.
+    imageFileInput: 'input[type="file"]',
 
-    // Butang hantar/terbitkan dalam composer.
-    postSubmitButton: '[aria-label="Post" i], [aria-label="Siarkan" i]',
+    // Butang hantar/terbitkan, diskop dalam composerDialog (elak clash dengan butang
+    // "Post" pada composer ringkas di homepage yang berada luar dialog).
+    postSubmitButton: { role: 'button', text: 'Post' },
 
-    // Elemen yang muncul untuk sahkan post berjaya diterbitkan (cth. composer tertutup / toast).
-    postSuccessIndicator: '[data-testid="thread-composer-success"]',
-
-    // Pautan profil sendiri (untuk kesan username akaun yang sedang login).
-    ownProfileLink: 'a[href^="/@"][aria-label*="Profile" i], nav a[href^="/@"]',
+    // Pautan profil sendiri (sidebar) — sentiasa elemen <a href="/@..."> PERTAMA dalam DOM
+    // (sidebar render sebelum feed), guna untuk kesan username akaun yang sedang login.
+    ownProfileLink: 'a[href^="/@"]',
   },
 };
 

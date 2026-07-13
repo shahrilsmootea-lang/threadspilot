@@ -89,14 +89,16 @@ async function pollAndProcessOne() {
   }
 }
 
+// Meta guna threads.com sebagai domain utama sekarang (threads.net masih wujud sebagai
+// redirect lama) — semak kedua-dua supaya tab sedia ada dikesan tanpa kira domain mana user guna.
 async function findOrOpenThreadsTab() {
-  const existing = await chrome.tabs.query({ url: 'https://www.threads.net/*' });
+  const existing = await chrome.tabs.query({ url: ['https://www.threads.com/*', 'https://www.threads.net/*'] });
   if (existing.length > 0) {
     return existing[0];
   }
 
   // Tiada tab Threads terbuka — buka satu di latar belakang supaya polling boleh teruskan.
-  const tab = await chrome.tabs.create({ url: 'https://www.threads.net/', active: false });
+  const tab = await chrome.tabs.create({ url: 'https://www.threads.com/', active: false });
   await waitForTabLoad(tab.id);
 
   return tab;

@@ -3,9 +3,10 @@
   "name": "ThreadPilot Extension",
   "short_name": "ThreadPilot",
   "version": "0.1.0",
-  "description": "Auto-post terjadual dari ThreadPilot ke Threads (threads.net) melalui sesi log masuk anda sendiri.",
+  "description": "Auto-post terjadual dari ThreadPilot ke Threads (threads.com) melalui sesi log masuk anda sendiri.",
   "permissions": ["storage", "alarms", "scripting", "activeTab"],
   "host_permissions": [
+    "https://www.threads.com/*",
     "https://www.threads.net/*",
     "http://127.0.0.1:8000/*",
     "http://localhost:8000/*"
@@ -15,7 +16,7 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://www.threads.net/*"],
+      "matches": ["https://www.threads.com/*", "https://www.threads.net/*"],
       "js": ["lib/config.js", "content/threads.js"],
       "run_at": "document_idle"
     }

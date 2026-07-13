@@ -1,3 +1,13 @@
+// Padan dengan skip-reason string dalam background.js#pollAndProcessOne() — mesej Bahasa
+// Melayu ringkas supaya user (bukan hanya developer) nampak sebab sebenar, bukan "tiada post" generik.
+const SKIP_REASON_LABELS = {
+  'no-token': 'Sesi log masuk tidak sah — log masuk semula.',
+  'no-threads-tab': 'Tiada tab Threads dijumpai/dibuka.',
+  'not-logged-in': 'Tidak dapat kesan akaun Threads dalam tab (refresh tab Threads & cuba lagi).',
+  'nothing-due': 'Tiada post yang sampai masa buat sekarang.',
+  'claim-conflict': 'Post ni sedang diproses sesi lain — cuba lagi sebentar.',
+};
+
 const loginView = document.getElementById('login-view');
 const appView = document.getElementById('app-view');
 const statusDot = document.getElementById('status-dot');
@@ -136,6 +146,9 @@ document.getElementById('post-now-button').addEventListener('click', async () =>
       await loadUpcoming();
     } else if (response.result?.failed) {
       statusEl.textContent = `Gagal: ${response.result.reason ?? 'lihat dashboard untuk butiran'}`;
+    } else if (response.result?.skipped) {
+      // Papar sebab sebenar (bukan mesej generik) — penting untuk debug: token/tab/login/claim.
+      statusEl.textContent = `${SKIP_REASON_LABELS[response.result.skipped] ?? response.result.skipped}`;
     } else {
       statusEl.textContent = 'Tiada post yang sampai masa buat sekarang.';
     }

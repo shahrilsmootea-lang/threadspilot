@@ -74,7 +74,7 @@ php artisan test              # atau ./vendor/bin/pest
 
 ## Posting ke Threads: Cara A vs Cara B
 
-Meta App review (untuk Threads API rasmi) ditunda buat masa ini — auto-post dihantar melalui **Chrome extension** (`extension/`) yang mengautomasikan composer threads.net dalam sesi log masuk user sendiri, bukan panggilan API server-side.
+Meta App review (untuk Threads API rasmi) ditunda buat masa ini — auto-post dihantar melalui **Chrome extension** (`extension/`) yang mengautomasikan composer threads.com dalam sesi log masuk user sendiri, bukan panggilan API server-side.
 
 - **Cara B (default, `THREADS_MODE=extension`)**: server sedia `routes/api.php` (`/api/v1/*`, Sanctum token) untuk extension poll/lapor status post. Lihat `docs/EXTENSION-TESTING.md` untuk cara load & uji extension.
 - **Cara A (`THREADS_MODE=api`)**: bila Meta App diluluskan, tukar flag ni — `posts:publish-due` cron + `PublishScheduledPostJob` (server publish terus via `ThreadsClientInterface`) hidup semula tanpa ubah kod lain.

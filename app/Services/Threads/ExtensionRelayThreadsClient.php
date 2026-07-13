@@ -8,7 +8,7 @@ use RuntimeException;
 
 /**
  * Cara B: server TIDAK menghubungi Threads terus. Chrome extension yang buat
- * publish sebenar (automasi composer threads.net), lapor balik melalui
+ * publish sebenar (automasi composer threads.com), lapor balik melalui
  * /api/v1/posts/{id}/mark-posted|mark-failed. Kaedah publish di sini sengaja
  * throw supaya PublishScheduledPostJob (laluan Cara A) tidak silap guna client
  * ini bila THREADS_MODE=extension — laluan itu sepatutnya digated di

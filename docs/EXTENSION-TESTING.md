@@ -17,18 +17,18 @@
 
 - **Login popup** → sepatutnya dapat token & papar nama + akaun Threads tersambung (dari `/api/v1/me`)
 - **Senarai "Post Akan Datang"** → tarik dari `/api/v1/posts/upcoming`
-- **Poll automatik** (`background.js`, setiap 1 minit) & **butang "Post Sekarang"** akan cuba cari tab `threads.net` dan hantar mesej `THREADPILOT_GET_USERNAME` / `THREADPILOT_POST_TO_THREADS` — buka `chrome://extensions` → klik **service worker** (bawah nama extension) untuk tengok console log poll ni berjalan
+- **Poll automatik** (`background.js`, setiap 1 minit) & **butang "Post Sekarang"** akan cuba cari tab `threads.com` (atau `threads.net` sebagai fallback) dan hantar mesej `THREADPILOT_GET_USERNAME` / `THREADPILOT_POST_TO_THREADS` — buka `chrome://extensions` → klik **service worker** (bawah nama extension) untuk tengok console log poll ni berjalan
 
 ## 4. Apa Yang TIDAK BOLEH Diuji Tanpa Akaun Threads Sebenar
 
 Automasi composer (`content/threads.js`) memerlukan sesi log masuk **Threads sebenar** untuk diuji betul-betul — ini automasi DOM atas laman pihak ketiga, bukan API rasmi, jadi:
 
-- Selector dalam `lib/config.js` (`THREADS_SELECTORS`) ialah **tekaan terbaik** berdasarkan corak biasa Meta — **BELUM disahkan** terhadap threads.net sebenar
-- Sebelum guna production, buka Threads dalam Chrome, buka DevTools (`F12`) → Inspect elemen composer sebenar (butang "New thread", kotak teks, butang "Post") → kemaskini `THREADS_SELECTORS` di `lib/config.js` supaya padan
+- Selector dalam `lib/config.js` (`THREADS_SELECTORS`) sudah **disahkan** terhadap threads.com sebenar (2026-07-13) — tapi Meta boleh ubah bila-bila masa tanpa notis, jadi kalau automasi mula gagal, langkah pertama ialah sahkan semula selector ni
+- Kalau Threads ubah struktur halaman, buka Threads dalam Chrome, buka DevTools (`F12`) → Inspect elemen composer sebenar (butang "New thread", kotak teks, butang "Post") → kemaskini `THREADS_SELECTORS` di `lib/config.js` supaya padan
 
 ### Cara sahkan/kemaskini selector
 
-1. Log masuk `threads.net` dalam Chrome
+1. Log masuk `threads.com` dalam Chrome
 2. Buka DevTools → tab **Elements**
 3. Klik butang "New thread" → `Inspect` → catat `aria-label` atau atribut unik lain
 4. Ulang untuk kotak teks composer, input fail gambar, dan butang "Post"

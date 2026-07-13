@@ -1,4 +1,4 @@
-// Content script berjalan pada https://www.threads.net/* — automasi composer.
+// Content script berjalan pada https://www.threads.com/* (dan www.threads.net/* sebagai fallback) — automasi composer.
 //
 // FRAGIL BY NATURE: ini automasi DOM atas laman pihak ketiga (bukan API rasmi), jadi ia AKAN
 // rosak bila Threads ubah struktur halaman mereka. Semua selector diasingkan dalam
@@ -32,13 +32,18 @@ function detectLoggedInUsername() {
 }
 
 async function postToThreads({ caption, hashtags, link, mediaUrls }) {
-  const composerButton = await waitForElement(THREADS_SELECTORS.newThreadButton);
+  const composerButton = await waitForRoleText(THREADS_SELECTORS.newThreadButton);
   if (!composerButton) {
     return { success: false, reason: 'Butang "New thread" tidak dijumpai — mungkin selector perlu dikemaskini.' };
   }
   composerButton.click();
 
-  const textbox = await waitForElement(THREADS_SELECTORS.composerTextbox);
+  const dialog = await waitForElement(THREADS_SELECTORS.composerDialog);
+  if (!dialog) {
+    return { success: false, reason: 'Dialog composer tidak terbuka.' };
+  }
+
+  const textbox = await waitForElement(THREADS_SELECTORS.composerTextbox, ACTION_TIMEOUT_SECONDS, dialog);
   if (!textbox) {
     return { success: false, reason: 'Kotak teks composer tidak dijumpai.' };
   }
@@ -47,21 +52,23 @@ async function postToThreads({ caption, hashtags, link, mediaUrls }) {
   await typeIntoContentEditable(textbox, fullText);
 
   if (mediaUrls?.length > 0) {
-    const attached = await attachImages(mediaUrls);
+    const attached = await attachImages(dialog, mediaUrls);
     if (!attached) {
       // Tak fatal — teruskan post teks sahaja, tapi makluman dalam sebab kalau gagal keseluruhan.
       console.warn('[ThreadPilot] Gagal lampir gambar, teruskan dengan teks sahaja.');
     }
   }
 
-  const submitButton = await waitForElement(THREADS_SELECTORS.postSubmitButton);
-  if (!submitButton || submitButton.disabled) {
+  const submitButton = await waitForRoleText(THREADS_SELECTORS.postSubmitButton, ACTION_TIMEOUT_SECONDS, dialog);
+  if (!submitButton) {
     return { success: false, reason: 'Butang hantar tidak dijumpai atau tidak aktif.' };
   }
   submitButton.click();
 
-  const confirmed = await waitForElement(THREADS_SELECTORS.postSuccessIndicator, ACTION_TIMEOUT_SECONDS);
-  if (!confirmed) {
+  // Threads tutup dialog composer selepas post berjaya — itu isyarat pengesahan kita guna
+  // (tiada data-testid/toast rasmi yang boleh dipercayai dijumpai semasa pemeriksaan DOM sebenar).
+  const closed = await waitForRemoval(dialog, ACTION_TIMEOUT_SECONDS);
+  if (!closed) {
     return { success: false, reason: 'Tiada pengesahan post berjaya dalam masa yang ditetapkan.' };
   }
 
@@ -84,14 +91,16 @@ function buildCaptionText(caption, hashtags, link) {
 
 async function typeIntoContentEditable(el, text) {
   el.focus();
+  // execCommand('insertText') dah cukup — ia trigger event 'input' asli yang editor React
+  // Threads dengar untuk update model dalamannya. JANGAN dispatch InputEvent manual tambahan
+  // di sini — disahkan terhadap Threads sebenar (2026-07-13) ia sebabkan teks TERGANDA dua
+  // (editor insert sekali dari execCommand, sekali lagi dari event manual kita).
   document.execCommand('insertText', false, text);
-  // Cadangan sandaran jika execCommand tak disokong/dilumpuhkan — dispatch input event manual.
-  el.dispatchEvent(new InputEvent('input', { bubbles: true, data: text }));
   await sleep(200);
 }
 
-async function attachImages(urls) {
-  const fileInput = document.querySelector(THREADS_SELECTORS.imageFileInput);
+async function attachImages(dialog, urls) {
+  const fileInput = dialog.querySelector(THREADS_SELECTORS.imageFileInput);
   if (!fileInput) return false;
 
   try {
@@ -115,16 +124,16 @@ async function urlToFile(url) {
   return new File([blob], filename, { type: blob.type });
 }
 
-function waitForElement(selector, timeoutSeconds = ACTION_TIMEOUT_SECONDS) {
+function waitForElement(selector, timeoutSeconds = ACTION_TIMEOUT_SECONDS, root = document) {
   return new Promise((resolve) => {
-    const existing = document.querySelector(selector);
+    const existing = root.querySelector(selector);
     if (existing) {
       resolve(existing);
       return;
     }
 
     const observer = new MutationObserver(() => {
-      const el = document.querySelector(selector);
+      const el = root.querySelector(selector);
       if (el) {
         observer.disconnect();
         resolve(el);
@@ -136,6 +145,64 @@ function waitForElement(selector, timeoutSeconds = ACTION_TIMEOUT_SECONDS) {
     setTimeout(() => {
       observer.disconnect();
       resolve(null);
+    }, timeoutSeconds * 1000);
+  });
+}
+
+// Meta punya butang² composer (New thread, Post) ialah <div role="button"> tanpa aria-label
+// atau data-testid — satu-satunya cara stabil untuk kesan mereka ialah padan teks tepat.
+function findByRoleText(role, text, root = document) {
+  const candidates = root.querySelectorAll(`[role="${role}"]`);
+  for (const el of candidates) {
+    if ((el.textContent || '').trim() === text) return el;
+  }
+  return null;
+}
+
+function waitForRoleText({ role, text }, timeoutSeconds = ACTION_TIMEOUT_SECONDS, root = document) {
+  return new Promise((resolve) => {
+    const existing = findByRoleText(role, text, root);
+    if (existing) {
+      resolve(existing);
+      return;
+    }
+
+    const observer = new MutationObserver(() => {
+      const el = findByRoleText(role, text, root);
+      if (el) {
+        observer.disconnect();
+        resolve(el);
+      }
+    });
+
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    setTimeout(() => {
+      observer.disconnect();
+      resolve(null);
+    }, timeoutSeconds * 1000);
+  });
+}
+
+function waitForRemoval(el, timeoutSeconds = ACTION_TIMEOUT_SECONDS) {
+  return new Promise((resolve) => {
+    if (!document.contains(el)) {
+      resolve(true);
+      return;
+    }
+
+    const observer = new MutationObserver(() => {
+      if (!document.contains(el)) {
+        observer.disconnect();
+        resolve(true);
+      }
+    });
+
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    setTimeout(() => {
+      observer.disconnect();
+      resolve(false);
     }, timeoutSeconds * 1000);
   });
 }
