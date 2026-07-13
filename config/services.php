@@ -59,7 +59,12 @@ return [
     ],
 
     'chip' => [
-        'secret_key' => env('CHIP_SECRET_KEY'),
+        // Tukar CHIP_ENV=test|live dalam .env untuk suis antara secret key test/live —
+        // TAK PERNAH guna live key untuk ujian tempatan.
+        'env' => env('CHIP_ENV', 'test'),
+        'secret_key' => env('CHIP_ENV', 'test') === 'live'
+            ? env('CHIP_SECRET_KEY_LIVE')
+            : env('CHIP_SECRET_KEY_TEST'),
         'brand_id' => env('CHIP_BRAND_ID'),
         'webhook_public_key' => env('CHIP_WEBHOOK_PUBLIC_KEY'),
         'fake' => env('CHIP_FAKE_MODE', true),
